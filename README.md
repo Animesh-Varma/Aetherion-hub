@@ -14,7 +14,16 @@
 
 Hub remote branch: `master` (default branch switch pending).
 
-Project reference pages / availability sketch: <https://animesh-varma.github.io/Aetherion-SDK/>
+**Web storefront:** <https://animesh-varma.github.io/Aetherion-hub/> (static site served from the `master` branch root; GitHub Pages source branch must be set to `master` in repo settings — the API cannot change this without admin access). Project reference pages / availability sketch: <https://animesh-varma.github.io/Aetherion-SDK/>
+
+### Web storefront
+
+The repository root ships a self-contained static storefront (`index.html`, `assets/style.css`, `assets/app.js`, `assets/markdown.js`, `.nojekyll`) with no external CDN, fonts, analytics or build step:
+
+- **Home:** header, search and scope filters, plugin cards with title, publisher, version, short description, **Reviewed** status and scope chips; light/dark theme toggle; responsive layout.
+- **Plugin page (`#/plugin/<id>`):** metadata, rendered README Markdown (safe/escaped, headings/lists/code/tables/links), permission/scopes chips, manifest/raw `.py` links, and in-app install instructions (Hub → plugin page → README → Install → 10-second warning/consent → SHA-256 + static-scope verification).
+- The browser storefront has **no direct app-install API** and never executes plugin code. Data comes from `plugins/index.json`, each `plugins/<id>/manifest.json` and `plugins/<id>/README.md`; raw plugin file URLs are unchanged.
+- GitHub Pages currently renders the README until the Pages source is switched to `master` root with `.nojekyll`; the `master` branch is the intended deployment branch (local `main` may mirror it for compatibility).
 
 ---
 
@@ -23,7 +32,7 @@ Project reference pages / availability sketch: <https://animesh-varma.github.io/
 The Aetherion Hub is the planned source of truth for **Reviewed** Aetherion plugins:
 
 - **`plugins/index.json`** — a small index of published plugin IDs, versions, manifest paths, README paths, bundle paths and bundle hashes.
-- **`plugins/<id>/manifest.json`** — the authoritative manifest for a plugin: display metadata, version, publisher, confirmation copy, bundle hash, background-sync setting and requested scopes.
+- **`plugins/<id>/manifest.json`** — the authoritative manifest for a plugin: display metadata, version, publisher (display name and unique publisher ID), confirmation copy, bundle hash, background-sync setting and requested scopes.
 - **`plugins/<id>/README.md`** — the user/developer-facing README synced into the app's local Hub cache.
 - **`plugins/<id>/<id>.py`** — the reviewed plugin source bundle. Each bundle is pinned to the manifest/index hash; the app metadata sync never downloads `.py` files.
 
@@ -103,7 +112,7 @@ A manifest is the app-facing source of truth for a Hub plugin. The plugin's own 
 | `module` | Python module name the host will load for an installed Hub plugin (for example `custom.euterpe`). |
 | `title` | Display title. |
 | `version` | Manifest version; must match the `plugins/index.json` entry (bundle filenames stay fixed as `plugins/<id>/<id>.py`). |
-| `publisher` | Publisher/author name shown in the app. |
+| `publisher` | Publisher display name **and unique publisher ID**. Existing publisher `Animesh Varma` stays; future/new publishers must use a unique publisher ID. |
 | `description` | Short user-facing description. |
 | `source` | Must be `"hub"` for Hub manifests. |
 | `hub_reviewed` | Must be `true` for a curated Reviewed Hub manifest. |
@@ -171,7 +180,7 @@ Current status: the app's Hub tab lists **Reviewed** entries from the bundled/sy
 The Hub is maintained as a curated repository for the Aetherion PoC:
 
 1. Propose plugin changes with the bundle source and any SDK example update first. Do not put trusted metadata, credentials, secrets or local paths in bundles.
-2. Add or update the manifest under `plugins/<id>/manifest.json` with the new version, exact scopes and confirmation copy.
+2. Add or update the manifest under `plugins/<id>/manifest.json` with the new version, exact scopes, confirmation copy and publisher. `publisher` is both the display name and the unique publisher ID: the existing publisher `Animesh Varma` stays; future/new publishers must use a unique publisher ID.
 3. Place the bundle at `plugins/<id>/<id>.py` and compute its SHA-256.
 4. Add the matching entry to `plugins/index.json`; ensure registry, manifest and bundle hashes agree.
 5. Run the Aetherion app/SDK tests covering plugin contracts and manifests before requesting review.

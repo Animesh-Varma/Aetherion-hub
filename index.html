@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Aetherion Hub — Reviewed plugins for Aetherion</title>
+  <meta name="description" content="Aetherion Hub storefront: browse curated, Reviewed plugins for Aetherion, read rendered READMEs, inspect requested scopes, and install plugins from inside the Android app.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%23176b4d%27/%3E%3Ctext x=%2716%27 y=%2722%27 text-anchor=%27middle%27 font-family=%27monospace%27 font-size=%2718%27 font-weight=%27700%27 fill=%27white%27%3EA%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/style.css">
+  <script>
+    (function () {
+      var stored = null;
+      try { stored = localStorage.getItem('aetherion-hub-theme'); } catch (_) {}
+      var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.setAttribute('data-theme', stored || (dark ? 'dark' : 'light'));
+    })();
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#/"><span class="brand-mark" aria-hidden="true">A</span><span>Aetherion Hub</span></a>
+    <nav class="header-nav" aria-label="Site links">
+      <a href="https://animesh-varma.github.io/Aetherion-SDK/" target="_blank" rel="noopener noreferrer">SDK availability</a>
+      <a href="https://github.com/Animesh-Varma/Aetherion-hub" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="https://github.com/Animesh-Varma/Aetherion-app" target="_blank" rel="noopener noreferrer">App</a>
+      <button id="theme-toggle" class="icon-button" type="button" aria-label="Switch theme">☾</button>
+    </nav>
+  </header>
+  <main id="app" aria-live="polite">
+    <section class="hero"><p class="lede">Loading the Aetherion Hub catalog…</p></section>
+  </main>
+  <footer class="site-footer">
+    <span>Copyright (C) 2026 Animesh Varma · Aetherion Hub is licensed under Apache-2.0.</span>
+    <span><a href="https://github.com/Animesh-Varma/Aetherion-hub" target="_blank" rel="noopener noreferrer">Repository</a> · <a href="https://animesh-varma.github.io/Aetherion-SDK/" target="_blank" rel="noopener noreferrer">SDK coverage</a></span>
+  </footer>
+  <noscript><p style="padding:20px">Aetherion Hub needs JavaScript enabled to list plugins from <code>plugins/index.json</code>.</p></noscript>
+  <script src="assets/markdown.js" defer></script>
+  <script src="assets/app.js" defer></script>
+</body>
+</html>
