@@ -1,6 +1,6 @@
 {
   "id": "euterpe",
-  "module": "plugins.euterpe",
+  "module": "custom.euterpe",
   "title": "Euterpe",
   "version": "0.0.1",
   "publisher": "Animesh Varma",

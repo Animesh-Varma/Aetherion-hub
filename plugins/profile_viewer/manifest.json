@@ -1,6 +1,6 @@
 {
   "id": "profile_viewer",
-  "module": "plugins.profile_viewer",
+  "module": "custom.profile_viewer",
   "title": "Profile Viewer",
   "version": "0.0.1",
   "publisher": "Animesh Varma",

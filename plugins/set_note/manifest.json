@@ -1,6 +1,6 @@
 {
   "id": "set_note",
-  "module": "plugins.set_note",
+  "module": "custom.set_note",
   "title": "Set Note",
   "version": "0.0.1",
   "publisher": "Animesh Varma",

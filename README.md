@@ -9,8 +9,10 @@
 > and can sync newer manifests/READMEs from this public repository. A `.py` bundle is downloaded
 > only when the user explicitly opens a plugin page and completes the 10-second install
 > warning/consent; nothing is installed silently. Signature/allowlist verification is not
-> implemented yet, and **Hub reviewed is a curation label, not a security audit**. Nothing here
+> implemented yet, and **Reviewed is a curation label, not a security audit**. Nothing here
 > is production-ready or a security guarantee.
+
+Hub remote branch: `master` (default branch switch pending).
 
 Project reference pages / availability sketch: <https://animesh-varma.github.io/Aetherion-SDK/>
 
@@ -18,14 +20,14 @@ Project reference pages / availability sketch: <https://animesh-varma.github.io/
 
 ## What the Hub is
 
-The Aetherion Hub is the planned source of truth for **Hub-reviewed** Aetherion plugins:
+The Aetherion Hub is the planned source of truth for **Reviewed** Aetherion plugins:
 
 - **`plugins/index.json`** — a small index of published plugin IDs, versions, manifest paths, README paths, bundle paths and bundle hashes.
 - **`plugins/<id>/manifest.json`** — the authoritative manifest for a plugin: display metadata, version, publisher, confirmation copy, bundle hash, background-sync setting and requested scopes.
 - **`plugins/<id>/README.md`** — the user/developer-facing README synced into the app's local Hub cache.
 - **`plugins/<id>/<id>.py`** — the reviewed plugin source bundle. Each bundle is pinned to the manifest/index hash; the app metadata sync never downloads `.py` files.
 
-The Hub does **not** execute plugins and is not an app runtime, marketplace backend, or signing service. For v0.0.1 it is a curated public git repository. The app's Hub tab reads a bundled snapshot/cache of the Hub manifests and READMEs and can sync updated metadata (never `.py` bundles) from this repository. A `.py` bundle is fetched only on explicit user request from a plugin page, verified against the manifest SHA-256, and installed only after the 10-second warning/consent. **Hub reviewed means listed/curated in this repository, not a security audit.**
+The Hub does **not** execute plugins and is not an app runtime, marketplace backend, or signing service. For v0.0.1 it is a curated public git repository. The app's Hub tab reads a metadata snapshot/cache of the Hub manifests and READMEs and can sync updated metadata (never `.py` bundles) from this repository. A `.py` bundle is fetched only on explicit user request from a plugin page, verified against the manifest SHA-256, and installed only after the 10-second warning/consent. **Reviewed means listed/curated in this repository, not a security audit.**
 
 App install and update behaviour for this Hub:
 
@@ -87,7 +89,7 @@ Invariants:
 
 - Each `(id, version)` appears at most once in the registry.
 - `hash` matches both the manifest's `hash` field and the SHA-256 of the bundle file at `bundle`.
-- Initial entries intentionally share the IDs of Aetherion's built-in plugins and serve as their canonical upstream manifests/metadata; future third-party Hub plugins must use IDs that do not collide with built-ins or each other (the app's custom Hub-bundle-resolve path enforces this).
+- Initial entries (Profile Viewer, Set Note, Euterpe, all `0.0.1`) are installable Hub plugins; the app ships only this metadata/README snapshot and installs a plugin on explicit request. Future curated Hub plugins must use unique IDs and a `custom.<id>` module name.
 
 ---
 
@@ -98,13 +100,13 @@ A manifest is the app-facing source of truth for a Hub plugin. The plugin's own 
 | Field | Meaning |
 |---|---|
 | `id` | Stable plugin ID. |
-| `module` | Python module name the host will load (for example `plugins.euterpe`). |
+| `module` | Python module name the host will load for an installed Hub plugin (for example `custom.euterpe`). |
 | `title` | Display title. |
 | `version` | Manifest version; must match the `plugins/index.json` entry (bundle filenames stay fixed as `plugins/<id>/<id>.py`). |
 | `publisher` | Publisher/author name shown in the app. |
 | `description` | Short user-facing description. |
 | `source` | Must be `"hub"` for Hub manifests. |
-| `hub_reviewed` | Must be `true` for a Hub-reviewed manifest. |
+| `hub_reviewed` | Must be `true` for a curated Reviewed Hub manifest. |
 | `action_label` | Primary action label in the plugin UI (for example `Update note`). |
 | `confirm_run` | Whether the host shows a confirmation dialog before running. |
 | `confirm_title`, `confirm_message` | Copy for that confirmation dialog. |
@@ -119,7 +121,7 @@ A manifest is the app-facing source of truth for a Hub plugin. The plugin's own 
 | `permissions.background_work` | Explicit opt-in for running/triggering work while the app is not in the foreground; default is `false`. |
 | `permissions.no_step` | When `false` (default), the host performs its automatic native read-only preparation before relevant actions; `true` opts the plugin out. |
 
-Manifest checks the app applies before treating a Hub manifest as authoritative include: valid ID/module/title/version/publisher/hash, `source == "hub"`, `hub_reviewed == true`, matching module, matching bundle hash, and an ID unique against built-ins and other discovered plugins. **Signature and allowlist verification is not implemented yet**; a matching SHA-256 is an integrity binding, not proof of authorship.
+Manifest checks the app applies before treating a Hub manifest as authoritative include: valid ID/module/title/version/publisher/hash, `source == "hub"`, `hub_reviewed == true`, matching `custom.<id>` module, matching bundle hash, and an ID unique against included app plugins and other discovered plugins. **Signature and allowlist verification is not implemented yet**; a matching SHA-256 is an integrity binding, not proof of authorship.
 
 ---
 
@@ -154,37 +156,15 @@ Plugin folders under `plugins/<id>/` contain the bundle mirroring the correspond
 
 ---
 
-## Trust labels and what "Hub reviewed" means
+## Trust labels and what "Reviewed" means
 
-The app distinguishes three sources. Only the first two imply any curation by the Aetherion project:
-
-| Label | Source | What it means |
+| Label | Source | Meaning |
 |---|---|---|
-| **Built-in** | App-owned manifest in `aetherion-app` | Ships with the app; metadata/scopes come from the app's own manifest. |
-| **Hub reviewed** | This repository's authoritative manifest + matching bundle hash | The plugin version is listed in the Hub registry with a reviewed manifest and matching bundle hash. It is a curation/listing label, **not** a security guarantee or formal audit. |
-| **Unofficial — at your own risk** | Locally imported `.py` file with no Hub manifest | User-supplied code; metadata constants are not trusted; the app shows the file SHA-256 and requires consent. Only import files you trust. |
+| **Reviewed** | This repository's authoritative manifest + matching bundle hash | The plugin version is listed in the Hub registry with a curated manifest and matching bundle hash. It is a curation/listing label, **not** a security guarantee or formal audit. |
+| **Included** | Future app-owned manifest in `aetherion-app` | Only if an app-owned plugin ships with the app (none are included in v0.0.1). |
+| **Unofficial — at your own risk** | Local custom `.py` file | No authoritative Hub manifest; metadata/scopes come only from what the user explicitly consents to. |
 
-Current status: the app's Hub tab lists **Hub reviewed** entries from the bundled/synced Hub metadata snapshot; a plugin cannot earn the label by editing its own Python constants because the app only accepts a manifest from the authoritative Hub metadata matching the checks above. Built-ins show **Built-in**, local custom files show **Unofficial — at your own risk**. Signature/allowlist verification remains future work. A `.py` bundle is downloaded/installed only from a Hub plugin page via explicit Install and the 10-second warning/consent, after manifest SHA-256 and static permission verification; metadata sync never downloads `.py` bundles.
-
----
-
-## Consent, permissions and no-sandbox caveat
-
-- New installs/enables show a consent sheet listing title, version, publisher, source, bundle hash, declared scopes, and the in-process Python/no-sandbox warning. Only Hub-reviewed plugins can offer a persisted opt-out for that plugin's future updates while scopes stay unchanged; brand-new Hub installs and scope expansions still prompt. Custom/unofficial plugins never get a persisted opt-out.
-- The host enforces action scopes (e.g. `notes.read`, `notes.create`, `profile.read`), exact HTTPS network domains, storage and secret field handling. Disabling a plugin clears its consent and stored secrets while keeping saved settings; deleting also clears saved settings.
-- **In-process Python is not a sandbox.** Plugins run inside the app process with its permissions. Hub review reduces obvious risk through source review and manifest scoping, but it cannot make an untrusted plugin safe; install only plugins you trust and use a test account/device for PoC work.
-- `background_work` and `no_step` are explicit permissions/behaviour flags; the manifest's `background_sync_seconds` controls host auto-run cadence for background-capable plugins. Plugins should not script native preparation steps themselves unless they opt out with `no_step: true`.
-
----
-
-## What is not implemented yet
-
-- **Signature or allowlist verification:** bundle SHA-256 hashes are checked for integrity, but there is no signed manifest, publisher key or allowlist enforcement yet. Hub reviewed is not a security audit.
-- **Automated publishing/review infrastructure:** manifests and bundles are maintained manually in git; there are no CI release jobs, review bots or automatic rollback.
-- **Sandboxing:** plugin code runs in-process and is not isolated.
-- **Production hardening:** this is an early PoC; no production claims are made (see the Apache-2.0 license below).
-
----
+Current status: the app's Hub tab lists **Reviewed** entries from the bundled/synced Hub metadata snapshot; all three v0.0.1 plugins (Profile Viewer, Set Note, Euterpe) start **not installed / available in Hub**. A plugin cannot earn the label by editing its own Python constants because the app only accepts a manifest from the authoritative Hub metadata matching the checks above. Signature/allowlist verification remains future work. A `.py` bundle is downloaded/installed only from a Hub plugin page via explicit Install and the 10-second warning/consent, after manifest SHA-256 and static permission verification; metadata sync never downloads `.py` bundles.
 
 ## Contributing and review
 
