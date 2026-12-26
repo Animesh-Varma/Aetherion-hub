@@ -11,7 +11,7 @@ import re
 import time
 import urllib.parse
 import xml.etree.ElementTree as ET
-from datetime import timezone
+from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from typing import Any, Callable, Dict, Optional
 
@@ -92,6 +92,7 @@ _LAST_AUTO_AT: float = 0.0
 _LAST_LOCAL_TRACK: Optional[tuple] = None
 LAST_LISTENED_MEMORY_KEY = "last_listened_at_ms"
 POLL_MINUTES_OPTIONS = ["1 min", "5 min", "10 min", "15 min", "30 min", "60 min"]
+MONTH_ABBREVIATIONS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
 POLL_MINUTES_DEFAULT = "5 min"
 LASTFM_FEED_BASE = "https://lfm.xiffy.nl/"
 VISIBILITIES = {
@@ -168,9 +169,10 @@ def build_ui() -> UIBuilder:
                 label="Idle text",
                 default="Not listening right now",
                 description="Template variables: {last_listened_hm} (hours + minutes, e.g. '2 hours 15 mins'; " +
-                "under 1 hour '45 mins'), {last_listened_mins} (total whole minutes, e.g. '135 mins'). " +
-                "Unknown/no recorded timestamp -> 'never'. Used by Text, Text + GIF, Text + theme and " +
-                "Text + GIF + theme idle modes.",
+                "under 1 hour '45 mins'), {last_listened_mins} (total whole minutes, e.g. '135 mins'), " +
+                "{last_listened_at} (12-hour local time, e.g. '3 dec at 4:54 AM'), {last_listened_at_24} " +
+                "(24-hour local time, e.g. '3 dec at 16:54'). Unknown/no recorded timestamp -> 'never'. " +
+                "Used by Text, Text + GIF, Text + theme and Text + GIF + theme idle modes.",
                 persistent=True,
             ),
             "idle_gif": GifPickerField(
@@ -385,10 +387,46 @@ def _format_last_listened_mins(timestamp_ms: Optional[int], now_ms: int) -> str:
     return f"{total} min" if total == 1 else f"{total} mins"
 
 
-def _format_idle_text(template: str, last_listened_at_ms: Optional[int], now_ms: int) -> str:
+def _last_listened_local_datetime(timestamp_ms: Optional[int], tz: Any = None) -> Optional[datetime]:
+    ts = _coerce_timestamp_ms(timestamp_ms)
+    if ts is None:
+        return None
+    try:
+        # tz=None uses the device's local timezone; tests may pass an explicit tz for determinism.
+        return datetime.fromtimestamp(ts / 1000.0, tz=tz) if tz is not None else datetime.fromtimestamp(ts / 1000.0)
+    except Exception:
+        return None
+
+
+def _format_last_listened_at(timestamp_ms: Optional[int], tz: Any = None) -> str:
+    local = _last_listened_local_datetime(timestamp_ms, tz)
+    if local is None:
+        return "never"
+    month = MONTH_ABBREVIATIONS[local.month - 1]
+    hour12 = local.hour % 12 or 12
+    suffix = "AM" if local.hour < 12 else "PM"
+    return f"{local.day} {month} at {hour12}:{local.minute:02d} {suffix}"
+
+
+def _format_last_listened_at_24(timestamp_ms: Optional[int], tz: Any = None) -> str:
+    local = _last_listened_local_datetime(timestamp_ms, tz)
+    if local is None:
+        return "never"
+    month = MONTH_ABBREVIATIONS[local.month - 1]
+    return f"{local.day} {month} at {local.hour:02d}:{local.minute:02d}"
+
+
+def _format_idle_text(
+    template: str,
+    last_listened_at_ms: Optional[int],
+    now_ms: int,
+    tz: Any = None,
+) -> str:
     text = str(template or "")
     text = text.replace("{last_listened_hm}", _format_last_listened_hm(last_listened_at_ms, now_ms))
     text = text.replace("{last_listened_mins}", _format_last_listened_mins(last_listened_at_ms, now_ms))
+    text = text.replace("{last_listened_at_24}", _format_last_listened_at_24(last_listened_at_ms, tz))
+    text = text.replace("{last_listened_at}", _format_last_listened_at(last_listened_at_ms, tz))
     return " ".join(text.split()).strip()
 
 

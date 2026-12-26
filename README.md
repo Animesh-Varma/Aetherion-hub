@@ -166,6 +166,8 @@ The output must equal both `plugins/index.json`'s `hash` for that entry and the 
 |---|---|---|
 | `{last_listened_hm}` | `2 hours 15 mins`, `45 mins`, `1 hour 1 min`, `1 min` | Hours + minutes since last listened (singular-aware; under one hour shows minutes only). Unknown/no recorded timestamp → `never`. |
 | `{last_listened_mins}` | `135 mins`, `60 mins`, `1 min` | Total whole minutes since last listened. Unknown/no recorded timestamp → `never`. |
+| `{last_listened_at}` | `3 dec at 4:54 AM`, `3 dec at 12:05 AM`, `3 dec at 12:07 PM` | Wall-clock last-listened day/month + 12-hour local time (`h:mm AM/PM`, uppercase; zero-padded minutes). Unknown/no recorded timestamp → `never`. |
+| `{last_listened_at_24}` | `3 dec at 16:54`, `3 dec at 00:05`, `3 dec at 12:07` | Wall-clock last-listened day/month + 24-hour local time (`HH:MM`, zero-padded 00–23). Unknown/no recorded timestamp → `never`. |
 
 - **Confirmations:** manual runs ask for confirmation because they replace the current Note.
 
