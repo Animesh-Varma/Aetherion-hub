@@ -2,7 +2,7 @@
   "id": "profile_viewer",
   "module": "plugins.profile_viewer",
   "title": "Profile Viewer",
-  "version": "1.0.0",
+  "version": "0.0.1",
   "publisher": "Animesh Varma",
   "description": "Open any profile you can view, including private mutuals.",
   "source": "hub",
@@ -11,8 +11,8 @@
   "confirm_run": false,
   "confirm_title": "",
   "confirm_message": "",
-  "hash": "71aaab608aa18d2a92a1907434f2257fa328fcf78ebe592f0b6bcf77f8a86b99",
-  "bundle": "bundles/profile_viewer-1.0.0.py",
+  "hash": "459f719308a2bac0eae6273761f3312c39ef02dc05f4853a86ff5d5abf47c691",
+  "bundle": "plugins/profile_viewer/profile_viewer.py",
   "background_sync_seconds": 0,
   "permissions": {
     "actions": [

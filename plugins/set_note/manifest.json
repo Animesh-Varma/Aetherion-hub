@@ -2,7 +2,7 @@
   "id": "set_note",
   "module": "plugins.set_note",
   "title": "Set Note",
-  "version": "1.1.0",
+  "version": "0.0.1",
   "publisher": "Animesh Varma",
   "description": "Share a note with text, music, location, GIF, themes or normal colors, and audience options.",
   "source": "hub",
@@ -11,8 +11,8 @@
   "confirm_run": true,
   "confirm_title": "Share this note?",
   "confirm_message": "This replaces your current note on the account.",
-  "hash": "dd8d9a55b800114ddebb201b4edd6265d72218207579025d86fc63e4d43ec514",
-  "bundle": "bundles/set_note-1.1.0.py",
+  "hash": "25ccf5f319eac9b6763c319af26b96e6eb4b9b49cc3e10e11e1939c4e93c2704",
+  "bundle": "plugins/set_note/set_note.py",
   "background_sync_seconds": 0,
   "permissions": {
     "actions": [

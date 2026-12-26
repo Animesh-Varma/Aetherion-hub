@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "name": "Aetherion Hub",
+  "updated": "2026-12-27",
+  "plugins": [
+    {
+      "id": "profile_viewer",
+      "version": "0.0.1",
+      "manifest": "plugins/profile_viewer/manifest.json",
+      "readme": "plugins/profile_viewer/README.md",
+      "bundle": "plugins/profile_viewer/profile_viewer.py",
+      "hash": "459f719308a2bac0eae6273761f3312c39ef02dc05f4853a86ff5d5abf47c691"
+    },
+    {
+      "id": "set_note",
+      "version": "0.0.1",
+      "manifest": "plugins/set_note/manifest.json",
+      "readme": "plugins/set_note/README.md",
+      "bundle": "plugins/set_note/set_note.py",
+      "hash": "25ccf5f319eac9b6763c319af26b96e6eb4b9b49cc3e10e11e1939c4e93c2704"
+    },
+    {
+      "id": "euterpe",
+      "version": "0.0.1",
+      "manifest": "plugins/euterpe/manifest.json",
+      "readme": "plugins/euterpe/README.md",
+      "bundle": "plugins/euterpe/euterpe.py",
+      "hash": "4853c81b8edb373f4fae086f72cd1e43415d4a8c2e3291629e2183c99adb0f6a"
+    }
+  ]
+}
