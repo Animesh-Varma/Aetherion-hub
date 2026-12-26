@@ -185,7 +185,7 @@ The Hub is maintained as a curated repository for the Aetherion PoC:
 4. Add the matching entry to `plugins/index.json`; ensure registry, manifest and bundle hashes agree.
 5. Run the Aetherion app/SDK tests covering plugin contracts and manifests before requesting review.
 6. Review is manual and best-effort: the maintainer checks plugin behaviour, declared scopes, permissions, copy and hashes. Review is not a legal or security certification, and no signature/allowlist process exists yet.
-7. Keep Hub content within the Apache-2.0 license terms and do not add credentials, secrets, private data, or third-party assets without compatible terms.
+7. Keep Hub content within the **GPL-3.0-or-later** license terms and do not add credentials, secrets, private data, or third-party assets without compatible terms. Contributions are accepted **inbound=outbound** under GPL-3.0-or-later (same terms as the project, no CLA or copyright assignment); sign off commits with the Developer Certificate of Origin (`Signed-off-by:`) and keep contributor copyright. Future relicensing would require contributor permission.
 
 ---
 
@@ -193,9 +193,16 @@ The Hub is maintained as a curated repository for the Aetherion PoC:
 
 Copyright (C) 2026 Animesh Varma.
 
-The Aetherion Hub repository and bundled plugin bundles are licensed under the **Apache License,
-Version 2.0** (see `LICENSE`). Bundled plugin source files mirror Aetherion SDK examples, which
-are also Apache-2.0.
+The Aetherion Hub repository, bundled plugin bundles, and mirrored Aetherion SDK examples are
+licensed under the **GNU General Public License v3.0 or later (GPL-3.0-or-later)** (see
+`LICENSE`). If you distribute them or derivatives, you must provide the corresponding source
+under GPL-3.0-or-later and keep copyright/license notices; the content comes with no warranty.
+See <https://www.gnu.org/licenses/gpl-3.0.html>.
+
+Contributions are accepted **inbound=outbound** under GPL-3.0-or-later (same terms as the
+project); no copyright assignment or CLA is required. Contributors retain copyright in their
+contributions, and commits should carry a Developer Certificate of Origin `Signed-off-by:`
+line. Any future relicensing would require contributor permission.
 
 ---
 
