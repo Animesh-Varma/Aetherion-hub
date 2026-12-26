@@ -2,13 +2,15 @@
 
 **Authoritative plugin registry for Aetherion: reviewed manifests, READMEs and plugin bundles.**
 
-> **Status: public v0.0.1 preview.** The repository contains the schema-1 `plugins/index.json`
-> index, per-plugin folders with README/manifest/bundle for Profile Viewer, Set Note and
-> Euterpe (all v0.0.1). The Aetherion app packages a metadata snapshot of this Hub (manifests +
-> READMEs only, no `.py` files) and its Hub tab lists that cached metadata and can sync newer
-> manifests/READMEs from this public repository. **A live `.py` download/install flow and
-> signature/allowlist verification are not implemented yet.** Nothing here is production-ready
-> or a security guarantee.
+> **Status: public v0.0.1 (Hedgehog) preview.** The repository contains the schema-1
+> `plugins/index.json` index and per-plugin folders with README/manifest/bundle for Profile
+> Viewer, Set Note and Euterpe (all v0.0.1). The Aetherion app packages a metadata snapshot of
+> this Hub (manifests + READMEs only, no `.py` files) and its Hub tab lists that cached metadata
+> and can sync newer manifests/READMEs from this public repository. A `.py` bundle is downloaded
+> only when the user explicitly opens a plugin page and completes the 10-second install
+> warning/consent; nothing is installed silently. Signature/allowlist verification is not
+> implemented yet, and **Hub reviewed is a curation label, not a security audit**. Nothing here
+> is production-ready or a security guarantee.
 
 Project reference pages / availability sketch: <https://animesh-varma.github.io/Aetherion-SDK/>
 
@@ -23,7 +25,14 @@ The Aetherion Hub is the planned source of truth for **Hub-reviewed** Aetherion 
 - **`plugins/<id>/README.md`** — the user/developer-facing README synced into the app's local Hub cache.
 - **`plugins/<id>/<id>.py`** — the reviewed plugin source bundle. Each bundle is pinned to the manifest/index hash; the app metadata sync never downloads `.py` files.
 
-The Hub does **not** execute plugins and is not an app runtime, marketplace backend, or signing service. Today it is a curated public git repository. The app's Hub tab reads a bundled snapshot/cache of the Hub manifests and READMEs and can sync updated metadata (never `.py` bundles) from this repository. A live manifest-verified bundle download/install and consent flow is not implemented yet.
+The Hub does **not** execute plugins and is not an app runtime, marketplace backend, or signing service. For v0.0.1 it is a curated public git repository. The app's Hub tab reads a bundled snapshot/cache of the Hub manifests and READMEs and can sync updated metadata (never `.py` bundles) from this repository. A `.py` bundle is fetched only on explicit user request from a plugin page, verified against the manifest SHA-256, and installed only after the 10-second warning/consent. **Hub reviewed means listed/curated in this repository, not a security audit.**
+
+App install and update behaviour for this Hub:
+
+- Metadata sync fetches only `plugins/index.json`, manifests and READMEs; it never downloads `.py` bundles.
+- A `.py` bundle is fetched only after the user opens the plugin page, reads the README, taps **Install**, and waits through the **10-second warning/consent**. The bundle SHA-256 must match the manifest before it is saved and loaded.
+- Background auto-updates are **experimental** and require a separate explicit opt-in consent per plugin; scope or `background_sync_seconds` changes re-prompt.
+- The **"don't show this again"** option is stored per plugin ID and only skips repeat update consent for that plugin while its scopes and `background_sync_seconds` are unchanged; brand-new Hub installs and any change still prompt. Nothing installs silently.
 
 The Aetherion app, SDK and this Hub are early public proof-of-concept work (v0.0.1). Use test accounts and devices you control; review limitations before relying on anything here.
 
@@ -59,7 +68,7 @@ Aetherion-hub/
 | Field | Meaning |
 |---|---|
 | `schema` | Registry format version; currently `1`. |
-| `name` | Human-readable registry name (`Aetherion Hub`). |
+| `name` | Readable registry name (`Aetherion Hub`). |
 | `updated` | Date of the last registry update (`YYYY-MM-DD`). |
 | `plugins[]` | One entry per published plugin id (currently the three initial plugins, all `0.0.1`). |
 
@@ -102,7 +111,7 @@ A manifest is the app-facing source of truth for a Hub plugin. The plugin's own 
 | `hash` | SHA-256 of the bundle; must match the index entry and actual bundle bytes. |
 | `bundle` | Bundle path relative to the repository root (`plugins/<id>/<id>.py`). |
 | `readme` | Present only in `plugins/index.json`; points at `plugins/<id>/README.md`. |
-| `background_sync_seconds` | Host auto-run interval for manifest-declared background plugins; `0` means no automatic background runs. |
+| `background_sync_seconds` | Host auto-run base interval for manifest-declared background plugins; `0` means no automatic background runs. Changing it invalidates prior consent and re-prompts; background auto-run also requires a separate explicit opt-in. |
 | `permissions.actions` | Host actions the plugin may call (for example `notes.read`, `notes.create`, `profile.read`). |
 | `permissions.network_domains` | Exact HTTPS hostnames the plugin may reach through the host network action. |
 | `permissions.storage` | Whether the plugin may persist non-ephemeral settings. |
@@ -132,12 +141,12 @@ The output must equal both `plugins/index.json`'s `hash` for that entry and the 
 |---|---|---|---|
 | **Profile Viewer** (`profile_viewer`) | `0.0.1` | `profile.read`; no storage; foreground only (`background_work: false`) | Opens any profile the signed-in account can view, including private mutuals; displays avatar, bio, links, highlights and posts grid. |
 | **Set Note** (`set_note`) | `0.0.1` | `notes.create`; local settings storage; foreground only | Shares a note with text, native music search, location, GIF, themes or normal colors, audience and comments. |
-| **Euterpe** (`euterpe`) | `0.0.1` | `media.read`, `notes.read`, `notes.create`; exact HTTPS host `lfm.xiffy.nl`; settings storage; **`background_work: true`**; `background_sync_seconds: 60`; no API-key secret | Uses the device current media session when available (event-driven, no network polling) and otherwise reads the public community Last.fm RSS feed at `lfm.xiffy.nl` with only a username. Updates an Instagram Note with themes, normal `user_led_customization` colors, text/GIF idle fallbacks, optional matching music and a two-minute idle check after local playback stops. Auto-sync skips duplicate writes until source/track/text/theme/username changes; automatic idle-without-stored-GIF falls back to text. |
+| **Euterpe** (`euterpe`) | `0.0.1` | `media.read`, `notes.read`, `notes.create`; exact HTTPS host `lfm.xiffy.nl`; settings storage; **`background_work: true`**; `background_sync_seconds: 300`; no API-key secret | Uses the live device media session when available (event-driven, no network polling). When notification access confirms nothing is playing, writes the idle Note instead of a stale last track. Optional `lastfm_fallback` (off by default) reads the community Last.fm feed at `lfm.xiffy.nl` with only a username — the latest **scrobbled** track, not live now-playing. Updates an Instagram Note with themes, normal `user_led_customization` colors, text/GIF idle fallbacks, optional matching music and a two-minute idle check after local playback stops. The idle GIF choice is persisted only as `gif_media_id`/`is_sticker` so Text + GIF + theme works in automatic idle notes. Background auto-sync is experimental and requires a separate explicit opt-in; auto-sync skips duplicate writes until source/track/text/theme/username changes. |
 
 ### Euterpe details
 
-- **Username-only input:** no Last.fm API key or secret field; network access is limited to `lfm.xiffy.nl` through the host text-read action. Euterpe does not scrobble anything to Last.fm; it reads the public feed to display the latest track.
-- **Background behaviour:** declares `background_work: true`; local media changes trigger immediate updates through the host, while `background_sync_seconds: 60` is only the low-frequency Last.fm fallback. When local playback stops, the host waits two minutes before an idle check (and does not poll Last.fm during that grace when local media is in control). A foreground service with a notification keeps eligible background updates alive while Aetherion is not in the foreground; on Android 15+ the dataSync service stops cleanly at the system timeout and restarts on the next foreground interaction. After the idle check the host resumes fallback polling and Euterpe ignores the stale recent local scrobble until a different track appears. `_auto_sync` avoids rewriting the Note until source/track/text/theme/username changes; an automatic idle run without a stored ephemeral GIF falls back to text.
+- **Username-only input:** no Last.fm API key or secret field; network access is limited to `lfm.xiffy.nl` through the host text-read action. Euterpe does not scrobble anything to Last.fm; the optional `lastfm_fallback` (off by default) reads the public recent-tracks feed to display the latest scrobbled track only when live device now-playing access is unavailable. Live now-playing comes only from the device media session; the community feed has no now-playing field, so scrobbles can appear after they finish (a documented limitation). With notification access granted and nothing playing, Euterpe writes the idle Note and does not poll Last.fm.
+- **Background behaviour (experimental):** declares `background_work: true` and `background_sync_seconds: 300`. Background auto-sync is a separate explicit opt-in in the app; local media changes trigger immediate updates through the host, while the manifest interval is only the Last.fm fallback base. The host adaptively backs off fallback polls (doubling up to 12× the base, i.e. 1 hour) when runs are skipped/no-track/failed and resets on a real update or a playing local-media event; no network poll happens while local media metadata is available. When local playback stops, the host waits two minutes before an idle check. A foreground service with a notification keeps eligible background updates alive while Aetherion is not in the foreground; on Android 15+ the dataSync service stops cleanly at the system timeout and restarts on the next foreground interaction. After the idle check the host resumes fallback polling and Euterpe ignores the stale recent local scrobble until a different track appears. `_auto_sync` avoids rewriting the Note until source/track/text/theme/username changes; the idle GIF is persisted as a non-sensitive config value for automatic idle notes (missing GIF still falls back to text); only `gif_media_id`/`is_sticker` are stored (no preview/title).
 - **Note options:** text template with `{title}`, `{artist}`, `{album}`; optional matching Instagram music attachment; themes (animated presets) or normal colors (`user_led_customization`); text/GIF idle fallbacks in Text, GIF, Text + GIF, and theme combinations; Friends/Close Friends visibility; comments toggle.
 - **Confirmations:** manual runs ask for confirmation because they replace the current Note.
 
@@ -155,7 +164,7 @@ The app distinguishes three sources. Only the first two imply any curation by th
 | **Hub reviewed** | This repository's authoritative manifest + matching bundle hash | The plugin version is listed in the Hub registry with a reviewed manifest and matching bundle hash. It is a curation/listing label, **not** a security guarantee or formal audit. |
 | **Unofficial — at your own risk** | Locally imported `.py` file with no Hub manifest | User-supplied code; metadata constants are not trusted; the app shows the file SHA-256 and requires consent. Only import files you trust. |
 
-Current status: the app's Hub tab lists **Hub reviewed** entries from the bundled/synced Hub metadata snapshot; a plugin cannot earn the label by editing its own Python constants because the app only accepts a manifest from the authoritative Hub metadata matching the checks above. Built-ins show **Built-in**, local custom files show **Unofficial — at your own risk**. Signature/allowlist verification remains future work; no `.py` bundle download/install is wired yet.
+Current status: the app's Hub tab lists **Hub reviewed** entries from the bundled/synced Hub metadata snapshot; a plugin cannot earn the label by editing its own Python constants because the app only accepts a manifest from the authoritative Hub metadata matching the checks above. Built-ins show **Built-in**, local custom files show **Unofficial — at your own risk**. Signature/allowlist verification remains future work. A `.py` bundle is downloaded/installed only from a Hub plugin page via explicit Install and the 10-second warning/consent, after manifest SHA-256 and static permission verification; metadata sync never downloads `.py` bundles.
 
 ---
 
@@ -170,11 +179,10 @@ Current status: the app's Hub tab lists **Hub reviewed** entries from the bundle
 
 ## What is not implemented yet
 
-- **Live Hub bundle download/install in the app:** the Hub tab lists and syncs metadata (manifest + README) only; downloading/installing `.py` bundles and signature/allowlist verification are not wired yet.
-- **Signature or allowlist verification:** bundle hashes are checked for integrity, but there is no signed manifest, publisher key or allowlist enforcement yet.
+- **Signature or allowlist verification:** bundle SHA-256 hashes are checked for integrity, but there is no signed manifest, publisher key or allowlist enforcement yet. Hub reviewed is not a security audit.
 - **Automated publishing/review infrastructure:** manifests and bundles are maintained manually in git; there are no CI release jobs, review bots or automatic rollback.
 - **Sandboxing:** plugin code runs in-process and is not isolated.
-- **Production hardening/licensing:** this is an early PoC; no production claims are made and licensing is deferred (see below).
+- **Production hardening:** this is an early PoC; no production claims are made (see the Apache-2.0 license below).
 
 ---
 
@@ -188,15 +196,17 @@ The Hub is maintained as a curated repository for the Aetherion PoC:
 4. Add the matching entry to `plugins/index.json`; ensure registry, manifest and bundle hashes agree.
 5. Run the Aetherion app/SDK tests covering plugin contracts and manifests before requesting review.
 6. Review is manual and best-effort: the maintainer checks plugin behaviour, declared scopes, permissions, copy and hashes. Review is not a legal or security certification, and no signature/allowlist process exists yet.
-7. Do not publish or redistribute Hub content until the project's licensing decision is made.
+7. Keep Hub content within the Apache-2.0 license terms and do not add credentials, secrets, private data, or third-party assets without compatible terms.
 
 ---
 
 ## Licensing
 
-No license has been chosen for the Aetherion Hub repository yet; the project-wide license decision is deferred and intended to be unified across Aetherion repositories later.
+Copyright (C) 2026 Animesh Varma.
 
-The bundled plugin source files mirror Aetherion SDK examples. The SDK repository currently carries GPL-3.0-or-later; check the SDK repository's license and notices before redistributing any bundle. Until a project-wide license is finalized, do not assume rights to redistribute these files beyond private testing.
+The Aetherion Hub repository and bundled plugin bundles are licensed under the **Apache License,
+Version 2.0** (see `LICENSE`). Bundled plugin source files mirror Aetherion SDK examples, which
+are also Apache-2.0.
 
 ---
 
