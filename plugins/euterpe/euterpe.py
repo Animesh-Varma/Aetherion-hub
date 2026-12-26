@@ -11,6 +11,8 @@ import re
 import time
 import urllib.parse
 import xml.etree.ElementTree as ET
+from datetime import timezone
+from email.utils import parsedate_to_datetime
 from typing import Any, Callable, Dict, Optional
 
 from aetherion.plugins import PluginLogger
@@ -88,6 +90,9 @@ _AUTO_REFRESH_SECONDS = 6 * 60 * 60
 _LAST_AUTO_SIGNATURE: Optional[str] = None
 _LAST_AUTO_AT: float = 0.0
 _LAST_LOCAL_TRACK: Optional[tuple] = None
+LAST_LISTENED_MEMORY_KEY = "last_listened_at_ms"
+POLL_MINUTES_OPTIONS = ["1 min", "5 min", "10 min", "15 min", "30 min", "60 min"]
+POLL_MINUTES_DEFAULT = "5 min"
 LASTFM_FEED_BASE = "https://lfm.xiffy.nl/"
 VISIBILITIES = {
     "friends": "FRIENDS",
@@ -124,6 +129,15 @@ def build_ui() -> UIBuilder:
                 "or the latest scrobbled Last.fm track when the device is not playing.",
                 persistent=True,
             ),
+            "poll_minutes": DropdownField(
+                label="Last.fm fallback polling interval",
+                options=POLL_MINUTES_OPTIONS,
+                default=POLL_MINUTES_DEFAULT,
+                description="Applies only to Last.fm fallback network polling when live now-playing is " +
+                "unavailable and background auto-sync is opted in. Local now-playing stays event-driven " +
+                "with zero network polling. Host clamps to 60–3600 seconds and preserves adaptive backoff.",
+                persistent=True,
+            ),
             "lastfm_fallback": BoolField(
                 label="Use Last.fm recent-scrobbles fallback",
                 default=False,
@@ -153,7 +167,10 @@ def build_ui() -> UIBuilder:
             "idle_text": StringField(
                 label="Idle text",
                 default="Not listening right now",
-                description="Used by Text, Text + GIF, Text + theme and Text + GIF + theme idle modes.",
+                description="Template variables: {last_listened_hm} (hours + minutes, e.g. '2 hours 15 mins'; " +
+                "under 1 hour '45 mins'), {last_listened_mins} (total whole minutes, e.g. '135 mins'). " +
+                "Unknown/no recorded timestamp -> 'never'. Used by Text, Text + GIF, Text + theme and " +
+                "Text + GIF + theme idle modes.",
                 persistent=True,
             ),
             "idle_gif": GifPickerField(
@@ -266,7 +283,7 @@ def _extract_track(xml_text: Any) -> Optional[Dict[str, Any]]:
         fields: Dict[str, str] = {}
         for child in list(item):
             name = _local_name(child.tag)
-            if name in ("title", "artist", "track", "album"):
+            if name in ("title", "artist", "track", "album", "pubDate"):
                 value = "".join(child.itertext()).strip()
                 if value and name not in fields:
                     fields[name] = value
@@ -286,8 +303,93 @@ def _extract_track(xml_text: Any) -> Optional[Dict[str, Any]]:
             "artist": artist,
             "album": fields.get("album", "").strip(),
             "now_playing": True,
+            "published_at_ms": _parse_pubdate_ms(fields.get("pubDate", "")),
         }
     return None
+
+
+def _parse_pubdate_ms(raw: Any) -> Optional[int]:
+    if not isinstance(raw, str) or not raw.strip():
+        return None
+    try:
+        parsed = parsedate_to_datetime(raw.strip())
+        if parsed is None:
+            return None
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        value = int(parsed.timestamp() * 1000)
+        return value if value > 0 else None
+    except Exception:
+        return None
+
+
+def _coerce_timestamp_ms(raw: Any) -> Optional[int]:
+    if raw is None or isinstance(raw, bool):
+        return None
+    if isinstance(raw, (int, float)):
+        value = int(raw)
+    elif isinstance(raw, str):
+        try:
+            value = int(float(raw.strip()))
+        except Exception:
+            return None
+    else:
+        return None
+    return value if value > 0 else None
+
+
+def _load_last_listened(sdk: Any) -> Optional[int]:
+    try:
+        response = sdk.misc.memory_retrieve(LAST_LISTENED_MEMORY_KEY)
+        if not isinstance(response, dict) or response.get("status") != "SUCCESS":
+            return None
+        data = response.get("data") if isinstance(response.get("data"), dict) else {}
+        if data.get("found") is False:
+            return None
+        return _coerce_timestamp_ms(data.get("value"))
+    except Exception:
+        return None
+
+
+def _save_last_listened(sdk: Any, timestamp_ms: Optional[int]) -> None:
+    if timestamp_ms is None:
+        return
+    try:
+        sdk.misc.memory_save(LAST_LISTENED_MEMORY_KEY, int(timestamp_ms))
+    except Exception:
+        pass
+
+
+def _minutes_since(timestamp_ms: Optional[int], now_ms: int) -> Optional[int]:
+    if timestamp_ms is None or timestamp_ms <= 0:
+        return None
+    return max(0, int((now_ms - timestamp_ms) // 60000))
+
+
+def _format_last_listened_hm(timestamp_ms: Optional[int], now_ms: int) -> str:
+    total = _minutes_since(timestamp_ms, now_ms)
+    if total is None:
+        return "never"
+    if total < 60:
+        return f"{total} min" if total == 1 else f"{total} mins"
+    hours, minutes = divmod(total, 60)
+    hour_part = f"{hours} hour" if hours == 1 else f"{hours} hours"
+    minute_part = f"{minutes} min" if minutes == 1 else f"{minutes} mins"
+    return f"{hour_part} {minute_part}"
+
+
+def _format_last_listened_mins(timestamp_ms: Optional[int], now_ms: int) -> str:
+    total = _minutes_since(timestamp_ms, now_ms)
+    if total is None:
+        return "never"
+    return f"{total} min" if total == 1 else f"{total} mins"
+
+
+def _format_idle_text(template: str, last_listened_at_ms: Optional[int], now_ms: int) -> str:
+    text = str(template or "")
+    text = text.replace("{last_listened_hm}", _format_last_listened_hm(last_listened_at_ms, now_ms))
+    text = text.replace("{last_listened_mins}", _format_last_listened_mins(last_listened_at_ms, now_ms))
+    return " ".join(text.split()).strip()
 
 
 def _format_text(template: str, track: Dict[str, str]) -> str:
@@ -318,6 +420,9 @@ def run(
         # The UI schema default is False (latest scrobbled track is not live now-playing).
         # Missing option keeps legacy fallback behavior for older callers/tests.
         allow_lastfm_fallback = bool(options.get("lastfm_fallback", True))
+        now_ms = int(time.time() * 1000)
+        last_listened_at_ms = _load_last_listened(sdk)
+        host_last_played_at_ms: Optional[int] = None
 
         source = "lastfm"
         track: Optional[Dict[str, Any]] = None
@@ -329,6 +434,7 @@ def run(
             media_response = None
         if isinstance(media_response, dict) and media_response.get("status") == "SUCCESS":
             media_data = media_response.get("data") if isinstance(media_response.get("data"), dict) else {}
+            host_last_played_at_ms = _coerce_timestamp_ms(media_data.get("last_played_at_ms"))
             raw_track = media_data.get("track") if isinstance(media_data.get("track"), dict) else None
             if media_data.get("playing") and raw_track is not None:
                 title = str(raw_track.get("title") or "").strip()
@@ -364,6 +470,15 @@ def run(
             if track is not None:
                 track["source"] = "lastfm"
 
+        # Resolve the last-listened timestamp before formatting idle text.
+        if track is not None and source == "device":
+            last_listened_at_ms = now_ms
+        elif track is not None and source == "lastfm":
+            published_ms = track.get("published_at_ms")
+            last_listened_at_ms = published_ms if isinstance(published_ms, int) and published_ms > 0 else now_ms
+        elif host_last_played_at_ms is not None:
+            last_listened_at_ms = host_last_played_at_ms
+
         music: Optional[Dict[str, Any]] = None
         gif: Optional[Dict[str, Any]] = None
         attach_music = bool(options.get("attach_music", True))
@@ -379,7 +494,11 @@ def run(
             mode = str(options.get("idle_mode") or "Text").strip()
             if mode not in IDLE_MODES:
                 raise ValueError("Pick a valid idle mode.")
-            text = str(options.get("idle_text") or "").strip()
+            text = _format_idle_text(
+                str(options.get("idle_text") or ""),
+                last_listened_at_ms,
+                now_ms,
+            )
             text_required = mode in ("Text", "Text + GIF", "Text + theme", "Text + GIF + theme")
             use_gif = mode in ("GIF", "Text + GIF", "GIF + theme", "Text + GIF + theme")
             if text_required and not text:
@@ -429,6 +548,14 @@ def run(
                 }
             # A different fallback track was accepted, so the stale local track is no longer recent.
             _LAST_LOCAL_TRACK = None
+
+        # Persist when the user last listened. Local device playback observed now uses the
+        # observation time while playing; a stopped host provides last_played_at_ms (actual stop
+        # time); a Last.fm recent track uses its feed pubDate when present, else now.
+        if track is not None and source in ("device", "lastfm"):
+            _save_last_listened(sdk, last_listened_at_ms)
+        elif host_last_played_at_ms is not None:
+            _save_last_listened(sdk, last_listened_at_ms)
 
         signature_payload = {
             "username": username,

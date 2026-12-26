@@ -11,7 +11,7 @@
   "confirm_run": true,
   "confirm_title": "Update your note?",
   "confirm_message": "This replaces your current note with your Last.fm activity.",
-  "hash": "e9dddccb3120b647974e8be0d7c538abd94826bbdf80a72f95f82e26f376aec3",
+  "hash": "b72f031914192c275a046f0ffac92d377412bb0e34668112745d034c4fd99017",
   "bundle": "plugins/euterpe/euterpe.py",
   "background_sync_seconds": 300,
   "permissions": {

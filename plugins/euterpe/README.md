@@ -8,14 +8,28 @@ Euterpe — named for the Greek Muse of music and lyric poetry — shares what y
 
 Live now-playing comes from the device media session when notification access is granted (event-driven, no network polling). When notification access confirms nothing is playing, Euterpe writes the idle Note instead of showing a stale last-listened track. The optional `lastfm_fallback` setting is **off by default**; when enabled and device media access is unavailable it asks only for a Last.fm username and reads the public community recent-tracks RSS feed at `lfm.xiffy.nl` through the host's allowlisted text fetch (no API key or secret). That feed has no now-playing field and lists the latest **scrobbled** track, so fallback updates appear only after Last.fm scrobbles (a documented limitation); official Last.fm API reads now require Pro.
 
+## Note templates and last-listened variables
+
+`playing_text` placeholders: `{title}`, `{artist}`, `{album}`. `idle_text` supports:
+
+| Variable | Examples | Meaning |
+|---|---|---|
+| `{last_listened_hm}` | `2 hours 15 mins`, `45 mins`, `1 hour 1 min`, `1 min` | Hours + minutes since last listened (singular-aware; under one hour shows minutes only). Unknown/no recorded timestamp → `never`. |
+| `{last_listened_mins}` | `135 mins`, `60 mins`, `1 min` | Total whole minutes since last listened. Unknown/no recorded timestamp → `never`. |
+
+"Last listened" is persisted across plugin runs and app restarts via plugin-scoped `sdk.misc.memory_save`/`sdk.misc.memory_retrieve` (existing storage scope, capped, never logged). It updates when Euterpe observes a playing device track (observation time), uses the host's `media.now_playing` `last_played_at_ms` when local playback stops (actual stop time rather than track start), and uses the Last.fm feed `<pubDate>` when a recent track is found, else the current time. Unknown/no recorded timestamp renders `never`; text is recomputed on each run so auto-sync updates the Note when the rendered text changes.
+
+
+`poll_minutes`: Last.fm fallback polling interval dropdown (1 / 5 / 10 / 15 / 30 / 60 min; default **5 min**). It applies only to fallback network polling when live now-playing is unavailable and background auto-sync is opted in. The host reads the persisted setting as the fallback base, clamps it to 60–3600 seconds and preserves adaptive exponential backoff; local now-playing stays event-driven with zero network polling. The manifest's `background_sync_seconds: 300` remains the default base and consent-signature input.
+
 ## Permissions and background behaviour
 
 - `notes.read` — reserved for Notes reads used during matching/preparation.
 - `notes.create` — update the signed-in account's Note.
 - `media.read` — read the device's current media session (when notification access is granted) for immediate now-playing text.
 - Network host `lfm.xiffy.nl` only.
-- Settings storage; no API-key secret.
-- `background_work: true` and `background_sync_seconds: 300` (5 minutes) as the base Last.fm fallback interval. Background auto-sync is experimental and requires a separate explicit opt-in in the app; the host applies adaptive exponential backoff (up to 12× the base, 1 hour) when idle/skipped and resets on a real update or local media event. Local media changes trigger updates immediately; after local playback stops the host waits two minutes before checking and switching to the idle note; fallback then resumes but ignores the stale recent local scrobble until a different track appears. Duplicate auto-sync Note writes are suppressed until the track, text, style, username, or playback source changes. The idle GIF choice is stored only as `gif_media_id`/`is_sticker` (no title/preview URL) so Text + GIF + theme works in automatic idle notes (`set_note` per-note pickers remain ephemeral; music/location pickers are never persisted).
+- Settings storage (persisted settings, idle GIF choice, and plugin-scoped last-listened timestamp via `misc.memory_save`/`misc.memory_retrieve`); no API-key secret.
+- `background_work: true` and `background_sync_seconds: 300` as the default base; the user's `poll_minutes` setting (default 5 minutes) overrides the Last.fm fallback interval, clamped 60–3600s with adaptive backoff preserved. Background auto-sync is experimental and requires a separate explicit opt-in in the app; the host applies adaptive exponential backoff (up to 12× the base — 1 hour for the default 5-minute base) when idle/skipped and resets on a real update or local media event. Local media changes trigger updates immediately; after local playback stops the host waits two minutes before checking and switching to the idle note; fallback then resumes but ignores the stale recent local scrobble until a different track appears. Duplicate auto-sync Note writes are suppressed until the track, text, style, username, or playback source changes. The idle GIF choice is stored only as `gif_media_id`/`is_sticker` (no title/preview URL) so Text + GIF + theme works in automatic idle notes (`set_note` per-note pickers remain ephemeral; music/location pickers are never persisted).
 - `no_step: false` — the host performs its automatic native preparation before relevant SDK actions.
 
 ## Files
