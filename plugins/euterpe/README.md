@@ -15,7 +15,7 @@ Because Last.fm now requires Pro to create API keys and for read API methods, Eu
 - `media.read` — read the device's current media session (when notification access is granted) for immediate now-playing text.
 - Network host `lfm.xiffy.nl` only.
 - Settings storage; no API-key secret.
-- `background_work: true` and `background_sync_seconds: 60` as a low-frequency Last.fm fallback; local media changes trigger updates immediately. After local playback stops, the host waits two minutes before checking and switching to the idle note. Duplicate auto-sync Note writes are suppressed until the track, text, style, username, or playback source changes.
+- `background_work: true` and `background_sync_seconds: 60` as a low-frequency Last.fm fallback; local media changes trigger updates immediately. After local playback stops, the host waits two minutes before checking and switching to the idle note; fallback then resumes but ignores the stale recent local scrobble until a different track appears. Duplicate auto-sync Note writes are suppressed until the track, text, style, username, or playback source changes.
 - `no_step: false` — the host performs its automatic native preparation before relevant SDK actions.
 
 ## Files

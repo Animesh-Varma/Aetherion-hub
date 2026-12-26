@@ -1,6 +1,6 @@
 # Aetherion Hub
 
-**Authoritative plugin registry for Aetherion: reviewed manifests, READMEs and versioned plugin bundles.**
+**Authoritative plugin registry for Aetherion: reviewed manifests, READMEs and plugin bundles.**
 
 > **Status: public v0.0.1 preview.** The repository contains the schema-1 `plugins/index.json`
 > index, per-plugin folders with README/manifest/bundle for Profile Viewer, Set Note and
@@ -18,9 +18,10 @@ Project reference pages / availability sketch: <https://animesh-varma.github.io/
 
 The Aetherion Hub is the planned source of truth for **Hub-reviewed** Aetherion plugins:
 
-- **`plugins/index.json`** — a small, versioned index of published plugin IDs, versions, bundle paths, manifest paths and bundle hashes.
+- **`plugins/index.json`** — a small index of published plugin IDs, versions, manifest paths, README paths, bundle paths and bundle hashes.
 - **`plugins/<id>/manifest.json`** — the authoritative manifest for a plugin: display metadata, version, publisher, confirmation copy, bundle hash, background-sync setting and requested scopes.
-- **`plugins/<id>/<id>.py`** — the reviewed plugin source bundle. Each bundle is pinned to the manifest/registry hash.
+- **`plugins/<id>/README.md`** — the user/developer-facing README synced into the app's local Hub cache.
+- **`plugins/<id>/<id>.py`** — the reviewed plugin source bundle. Each bundle is pinned to the manifest/index hash; the app metadata sync never downloads `.py` files.
 
 The Hub does **not** execute plugins and is not an app runtime, marketplace backend, or signing service. Today it is a curated public git repository. The app's Hub tab reads a bundled snapshot/cache of the Hub manifests and READMEs and can sync updated metadata (never `.py` bundles) from this repository. A live manifest-verified bundle download/install and consent flow is not implemented yet.
 
@@ -60,23 +61,24 @@ Aetherion-hub/
 | `schema` | Registry format version; currently `1`. |
 | `name` | Human-readable registry name (`Aetherion Hub`). |
 | `updated` | Date of the last registry update (`YYYY-MM-DD`). |
-| `plugins[]` | One entry per published plugin version. |
+| `plugins[]` | One entry per published plugin id (currently the three initial plugins, all `0.0.1`). |
 
 Each entry in `plugins[]` contains:
 
 | Field | Meaning |
 |---|---|
 | `id` | Stable plugin identifier (for example `euterpe`). |
-| `version` | Published plugin version. |
-| `bundle` | Path to the bundle file, relative to the repository root. |
-| `manifest` | Path to the authoritative manifest, relative to the repository root. |
+| `version` | Published plugin version (must match the manifest's `version`). |
+| `manifest` | Path to the authoritative manifest (`plugins/<id>/manifest.json`). |
+| `readme` | Path to the plugin README (`plugins/<id>/README.md`), fetched by app metadata sync. |
+| `bundle` | Path to the bundle file (`plugins/<id>/<id>.py`). |
 | `hash` | SHA-256 of the exact bundle file bytes. |
 
 Invariants:
 
 - Each `(id, version)` appears at most once in the registry.
 - `hash` matches both the manifest's `hash` field and the SHA-256 of the bundle file at `bundle`.
-- IDs do not collide with Aetherion's built-in plugin IDs (the app also enforces this at manifest-check time).
+- Initial entries intentionally share the IDs of Aetherion's built-in plugins and serve as their canonical upstream manifests/metadata; future third-party Hub plugins must use IDs that do not collide with built-ins or each other (the app's custom Hub-bundle-resolve path enforces this).
 
 ---
 
@@ -89,7 +91,7 @@ A manifest is the app-facing source of truth for a Hub plugin. The plugin's own 
 | `id` | Stable plugin ID. |
 | `module` | Python module name the host will load (for example `plugins.euterpe`). |
 | `title` | Display title. |
-| `version` | Manifest version; must match the registry entry and bundle filename. |
+| `version` | Manifest version; must match the `plugins/index.json` entry (bundle filenames stay fixed as `plugins/<id>/<id>.py`). |
 | `publisher` | Publisher/author name shown in the app. |
 | `description` | Short user-facing description. |
 | `source` | Must be `"hub"` for Hub manifests. |
@@ -97,8 +99,9 @@ A manifest is the app-facing source of truth for a Hub plugin. The plugin's own 
 | `action_label` | Primary action label in the plugin UI (for example `Update note`). |
 | `confirm_run` | Whether the host shows a confirmation dialog before running. |
 | `confirm_title`, `confirm_message` | Copy for that confirmation dialog. |
-| `hash` | SHA-256 of the bundle; must match the registry and actual bundle bytes. |
-| `bundle` | Bundle path relative to the repository root. |
+| `hash` | SHA-256 of the bundle; must match the index entry and actual bundle bytes. |
+| `bundle` | Bundle path relative to the repository root (`plugins/<id>/<id>.py`). |
+| `readme` | Present only in `plugins/index.json`; points at `plugins/<id>/README.md`. |
 | `background_sync_seconds` | Host auto-run interval for manifest-declared background plugins; `0` means no automatic background runs. |
 | `permissions.actions` | Host actions the plugin may call (for example `notes.read`, `notes.create`, `profile.read`). |
 | `permissions.network_domains` | Exact HTTPS hostnames the plugin may reach through the host network action. |
@@ -119,7 +122,7 @@ Every bundle is bound to its manifest and registry entry by SHA-256:
 shasum -a 256 plugins/<id>/<id>.py
 ```
 
-The output must equal both `plugins/index.json`'s `hash` for that entry and the manifest's `hash`. When a bundle changes, update the manifest and registry together and publish a new version path (for example `euterpe-1.3.0.py`) rather than silently rewriting a published version. Hashing detects accidental or unauthorized byte changes only; it does **not** replace signatures or publisher authentication, which are future work.
+The output must equal both `plugins/index.json`'s `hash` for that entry and the manifest's `hash`. Bundle filenames stay fixed (`plugins/<id>/<id>.py`); when a bundle changes, bump the version in both the manifest and the index, update the README/manifest content, and update the hash together before publishing. Hashing detects accidental or unauthorized byte changes only; it does **not** replace signatures or publisher authentication, which are future work.
 
 ---
 
@@ -134,11 +137,11 @@ The output must equal both `plugins/index.json`'s `hash` for that entry and the 
 ### Euterpe details
 
 - **Username-only input:** no Last.fm API key or secret field; network access is limited to `lfm.xiffy.nl` through the host text-read action. Euterpe does not scrobble anything to Last.fm; it reads the public feed to display the latest track.
-- **Background behaviour:** declares `background_work: true`; local media changes trigger immediate updates through the host, while `background_sync_seconds: 60` is only the low-frequency Last.fm fallback. When local playback stops, the host waits two minutes before an idle check (and does not poll Last.fm during that grace when local media is in control). A foreground service with a notification keeps eligible background updates alive while Aetherion is not in the foreground. `_auto_sync` avoids rewriting the Note until source/track/text/theme/username changes; an automatic idle run without a stored ephemeral GIF falls back to text.
+- **Background behaviour:** declares `background_work: true`; local media changes trigger immediate updates through the host, while `background_sync_seconds: 60` is only the low-frequency Last.fm fallback. When local playback stops, the host waits two minutes before an idle check (and does not poll Last.fm during that grace when local media is in control). A foreground service with a notification keeps eligible background updates alive while Aetherion is not in the foreground; on Android 15+ the dataSync service stops cleanly at the system timeout and restarts on the next foreground interaction. After the idle check the host resumes fallback polling and Euterpe ignores the stale recent local scrobble until a different track appears. `_auto_sync` avoids rewriting the Note until source/track/text/theme/username changes; an automatic idle run without a stored ephemeral GIF falls back to text.
 - **Note options:** text template with `{title}`, `{artist}`, `{album}`; optional matching Instagram music attachment; themes (animated presets) or normal colors (`user_led_customization`); text/GIF idle fallbacks in Text, GIF, Text + GIF, and theme combinations; Friends/Close Friends visibility; comments toggle.
 - **Confirmations:** manual runs ask for confirmation because they replace the current Note.
 
-Plugin folders under `plugins/<id>/` contain the README, manifest and bundle copied from the corresponding Aetherion SDK example plugins. Changes should originate in the SDK examples, be reviewed together, and then be published here with a matching manifest/index version and hash. The app metadata sync downloads only manifests/README/index, not `.py` bundles.
+Plugin folders under `plugins/<id>/` contain the bundle mirroring the corresponding Aetherion SDK example plugin plus Hub-authoritative `README.md` and `manifest.json` metadata maintained in this repository. Bundle changes should originate in the SDK examples, be reviewed together, and then be published here with matching manifest/index version and hash; README/manifest copy is edited here directly. The app metadata sync downloads only `plugins/index.json`, manifests and READMEs — never `.py` bundles.
 
 ---
 
