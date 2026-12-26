@@ -1,0 +1,27 @@
+{
+  "id": "profile_viewer",
+  "module": "plugins.profile_viewer",
+  "title": "Profile Viewer",
+  "version": "1.0.0",
+  "publisher": "Animesh Varma",
+  "description": "Open any profile you can view, including private mutuals.",
+  "source": "hub",
+  "hub_reviewed": true,
+  "action_label": "Open profile",
+  "confirm_run": false,
+  "confirm_title": "",
+  "confirm_message": "",
+  "hash": "71aaab608aa18d2a92a1907434f2257fa328fcf78ebe592f0b6bcf77f8a86b99",
+  "bundle": "bundles/profile_viewer-1.0.0.py",
+  "background_sync_seconds": 0,
+  "permissions": {
+    "actions": [
+      "profile.read"
+    ],
+    "network_domains": [],
+    "storage": false,
+    "secrets": [],
+    "background_work": false,
+    "no_step": false
+  }
+}

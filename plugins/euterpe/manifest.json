@@ -1,0 +1,30 @@
+{
+  "id": "euterpe",
+  "module": "plugins.euterpe",
+  "title": "Euterpe",
+  "version": "1.2.0",
+  "publisher": "Animesh Varma",
+  "description": "Show your latest Last.fm track as an Instagram Note, with themes, normal colors and text + GIF idle fallbacks.",
+  "source": "hub",
+  "hub_reviewed": true,
+  "action_label": "Update note",
+  "confirm_run": true,
+  "confirm_title": "Update your note?",
+  "confirm_message": "This replaces your current note with your Last.fm activity.",
+  "hash": "eade60069110c2d28a6cd72c1c07954d2074b2316e1dea3a80440d4a90026dca",
+  "bundle": "bundles/euterpe-1.2.0.py",
+  "background_sync_seconds": 7,
+  "permissions": {
+    "actions": [
+      "notes.read",
+      "notes.create"
+    ],
+    "network_domains": [
+      "lfm.xiffy.nl"
+    ],
+    "storage": true,
+    "secrets": [],
+    "background_work": true,
+    "no_step": false
+  }
+}
