@@ -92,7 +92,7 @@
       '</div>' +
       '<p class="card-description">' + esc(m.description || '') + '</p>' +
       '<div class="chips">' + scopeBadges(m) + '</div>' +
-      '<div class="card-footer"><span>Install in Aetherion: Hub → plugin page → Install</span><span class="arrow">View README →</span></div>' +
+      '<div class="card-footer"><span>Install inside Aetherion</span><span class="arrow">View README →</span></div>' +
     '</a>';
   }
 
@@ -103,9 +103,11 @@
     if (!grid) return;
     if (count) count.textContent = list.length + ' of ' + state.plugins.length + ' plugins';
     if (!list.length) {
+      grid.className = 'plugin-grid is-empty';
       grid.innerHTML = '<div class="empty-state"><h3>No matching plugins</h3><p>Try a different search or filter.</p></div>';
       return;
     }
+    grid.className = 'plugin-grid';
     grid.innerHTML = list.map(pluginCard).join('');
   }
 
