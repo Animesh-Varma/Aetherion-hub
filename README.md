@@ -1,3 +1,5 @@
+<img src="logo.svg" width="72" height="72" alt="Aetherion logo">
+
 # Aetherion Hub
 
 Plugins, manifests and READMEs for [Aetherion](https://github.com/Animesh-Varma/Aetherion-app).
