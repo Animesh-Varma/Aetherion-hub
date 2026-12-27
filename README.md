@@ -60,12 +60,14 @@ Invariants:
 
 ## What "Reviewed" means
 
-**Reviewed** means the plugin is listed in the Hub and reviewed by Aetherion maintainers. It is a curation label, not a security audit or guarantee; plugins run in-process and are not sandboxed in v0.0.1. **Included** is reserved for app-owned plugins, and **Unlisted** local plugins have no Hub manifest.
+**Reviewed** means the plugin is listed in the Hub and reviewed by Aetherion maintainers. It is a curation label, not a security audit or guarantee; plugins run in the app's restricted in-process Python sandbox (AST/runtime allowlists, not OS-process isolation). **Included** is reserved for app-owned plugins, and **Unlisted** local plugins have no Hub manifest.
 
 ## Report or submit a plugin
 
-- **Report a plugin:** form link coming soon — email [animesh_varma@protonmail.com](mailto:animesh_varma@protonmail.com) for now.
-- **Submit a plugin:** form link coming soon — email [animesh_varma@protonmail.com](mailto:animesh_varma@protonmail.com) for now.
+- **[Report a plugin](https://animesh-varma.github.io/Aetherion-hub/#/report):** structured form that opens your email app with a pre-filled message to [animesh_varma@protonmail.com](mailto:animesh_varma@protonmail.com). Nothing is sent from the web page; review and send the email yourself, or email directly.
+- **[Submit a plugin](https://animesh-varma.github.io/Aetherion-hub/#/submit):** structured proposal form that likewise opens your email app with the details pre-filled. Submissions must be your own work or GPL-3.0-or-later compatible and contain no secrets, credentials or private data.
+
+The storefront forms do not use a backend or third-party form service; delivery happens only from your email app and cannot be confirmed from the page.
 
 ## Repository layout
 

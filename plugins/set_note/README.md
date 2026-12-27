@@ -26,7 +26,7 @@ Open **Plugins → Installed → Set Note → Settings**:
 
 - Sharing a note replaces your current Note; the host asks for confirmation before the write.
 - Per-note pickers are one-shot; pick them again for each note.
-- In-process plugins are not sandboxed. **Reviewed** means listed in the Aetherion Hub and reviewed by Aetherion maintainers; it is not a security audit.
+- Plugins run in a restricted in-process Python sandbox (AST/runtime allowlists), not OS-process isolation. **Reviewed** means listed in the Aetherion Hub and reviewed by Aetherion maintainers; it is not a security audit.
 
 Contact: <animesh_varma@protonmail.com>
 

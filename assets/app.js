@@ -9,10 +9,9 @@
   var SDK_PAGE = 'https://animesh-varma.github.io/Aetherion-SDK/';
   var THEME_KEY = 'aetherion-hub-theme';
 
-  // Google Forms placeholders — set to the public https://docs.google.com/forms/... URLs when ready.
-  // While empty (or not https), the storefront shows disabled "coming soon" controls, never dead links.
-  var REPORT_FORM_URL = '';
-  var SUBMIT_PLUGIN_FORM_URL = '';
+  var CONTACT_EMAIL = 'animesh_varma@protonmail.com';
+  var REPORT_ROUTE = '#/report';
+  var SUBMIT_ROUTE = '#/submit';
 
   var ACTION_LABELS = {
     'notes.read': 'Read notes',
@@ -139,23 +138,149 @@
     grid.innerHTML = list.map(pluginCard).join('');
   }
 
-  function safeFormUrl(url) {
-    return typeof url === 'string' && /^https:\/\/[^\s"'<>]+$/.test(url) ? url : '';
-  }
-
-  function formLink(label, url) {
-    var safe = safeFormUrl(url);
-    if (safe) {
-      return '<a class="button button-small" href="' + esc(safe) + '" target="_blank" rel="noopener noreferrer">' + esc(label) + '</a>';
-    }
-    return '<span class="button button-small button-placeholder" aria-disabled="true" title="Link coming soon">' +
-      esc(label) + ' <span class="placeholder-note">coming soon</span></span>';
+  function formLink(label, route, primary) {
+    return '<a class="button button-small' + (primary ? ' button-primary' : '') + '" href="' +
+      esc(route) + '">' + esc(label) + '</a>';
   }
 
   function renderFormLinks() {
     var nodes = document.querySelectorAll('[data-form-links]');
-    var html = formLink('Report a plugin', REPORT_FORM_URL) + formLink('Submit a plugin', SUBMIT_PLUGIN_FORM_URL);
+    var html = formLink('Report a plugin', REPORT_ROUTE, false) +
+      formLink('Submit a plugin', SUBMIT_ROUTE, false);
     Array.prototype.forEach.call(nodes, function (node) { node.innerHTML = html; });
+  }
+
+  function mailtoUrl(subject, bodyLines) {
+    return 'mailto:' + CONTACT_EMAIL +
+      '?subject=' + encodeURIComponent(subject) +
+      '&body=' + encodeURIComponent(bodyLines.join('\n'));
+  }
+
+  function fieldHtml(label, name, type, required, placeholder) {
+    return '<label class="form-field"><span class="form-label">' + esc(label) +
+      (required ? ' <span class="required">*</span>' : ' <span class="optional">(optional)</span>') +
+      '</span>' +
+      (type === 'textarea'
+        ? '<textarea name="' + esc(name) + '" rows="5" placeholder="' + esc(placeholder || '') + '"' +
+          (required ? ' required' : '') + '></textarea>'
+        : '<input name="' + esc(name) + '" type="' + esc(type) + '" placeholder="' + esc(placeholder || '') + '"' +
+          (required ? ' required' : '') + '>') +
+      '</label>';
+  }
+
+  function selectHtml(label, name, required, options) {
+    var html = '<label class="form-field"><span class="form-label">' + esc(label) +
+      (required ? ' <span class="required">*</span>' : '') + '</span><select name="' + esc(name) + '"' +
+      (required ? ' required' : '') + '>';
+    options.forEach(function (option) {
+      html += '<option value="' + esc(option) + '">' + esc(option) + '</option>';
+    });
+    return html + '</select></label>';
+  }
+
+  function formConfirmationHtml() {
+    return '<div class="confirmation" id="form-confirmation" aria-live="polite" hidden>' +
+      '<h2>Your email app should open next</h2>' +
+      '<p>Nothing was sent from this page, and delivery cannot be confirmed here. Review and send the pre-filled email from your email app.</p>' +
+      '<p>If your email app did not open, use the button below or email <a href="mailto:' + esc(CONTACT_EMAIL) + '">' + esc(CONTACT_EMAIL) + '</a> directly.</p>' +
+      '<div class="confirmation-actions">' +
+        '<a class="button button-primary" id="mailto-retry" href="#">Open email app again</a>' +
+        '<a class="button" href="#/">Back to plugins</a>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function renderFormPage(kind) {
+    var isReport = kind === 'report';
+    var app = document.getElementById('app');
+    var title = isReport ? 'Report a plugin' : 'Submit a plugin';
+    var lede = isReport
+      ? 'Send the maintainers a structured report about a Hub listing. Submitting opens your email app with everything pre-filled so you can review and send it yourself.'
+      : 'Propose a plugin for the Hub. Submitting opens your email app with the proposal pre-filled so you can review and send it yourself.';
+    var fields = isReport
+      ? fieldHtml('Plugin ID or name', 'plugin', 'text', true, 'euterpe') +
+        selectHtml('Issue type', 'issueType', true, [
+          'Broken listing or install', 'Incorrect metadata or scopes',
+          'Safety or privacy concern', 'Other'
+        ]) +
+        fieldHtml('What happened?', 'details', 'textarea', true, 'Describe the problem and steps to reproduce it. Do not include passwords, tokens or private data.') +
+        fieldHtml('Contact for follow-up', 'contact', 'text', false, 'Optional name or email')
+      : fieldHtml('Plugin name', 'pluginName', 'text', true, 'My Plugin') +
+        fieldHtml('Plugin ID', 'pluginId', 'text', true, 'my_plugin') +
+        fieldHtml('Source or repository URL', 'repoUrl', 'url', false, 'https://github.com/you/my-plugin') +
+        fieldHtml('Short description', 'description', 'textarea', true, 'What does the plugin do?') +
+        fieldHtml('Requested actions / scopes', 'scopes', 'text', false, 'notes.create, lfm.xiffy.nl, storage') +
+        fieldHtml('Publisher / author', 'publisher', 'text', false, 'Your name or publisher ID') +
+        fieldHtml('Contact', 'contact', 'text', false, 'Optional name or email') +
+        '<label class="checkbox-row"><input type="checkbox" name="confirm" required> ' +
+          'This submission is my own work or GPL-3.0-or-later compatible, and contains no credentials, secrets or private data. <span class="required">*</span></label>';
+    app.innerHTML =
+      '<nav class="breadcrumbs"><a href="#/">← All plugins</a><span>/</span><span>' + esc(title) + '</span></nav>' +
+      '<section class="form-page">' +
+        '<div class="eyebrow">Aetherion Hub</div>' +
+        '<h1>' + esc(title) + '</h1>' +
+        '<p class="lede">' + esc(lede) + '</p>' +
+        '<div class="panel form-panel">' +
+          '<form id="request-form" class="mailto-form" novalidate>' +
+            fields +
+            '<div class="form-actions">' +
+              '<button class="button button-primary" type="submit">Open email app</button>' +
+              '<a class="button" href="#/">Cancel</a>' +
+            '</div>' +
+            '<p class="fine-print">This form does not send or store anything. It composes a mailto link to ' +
+              '<a href="mailto:' + esc(CONTACT_EMAIL) + '">' + esc(CONTACT_EMAIL) + '</a> and opens your email app.</p>' +
+          '</form>' +
+          formConfirmationHtml() +
+        '</div>' +
+      '</section>';
+    var form = document.getElementById('request-form');
+    var confirmation = document.getElementById('form-confirmation');
+    if (!form || !confirmation) return;
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+      }
+      var data = new FormData(form);
+      var value = function (key) { return String(data.get(key) || '').trim(); };
+      var subject;
+      var lines;
+      if (isReport) {
+        subject = '[Aetherion Hub] Report plugin: ' + (value('plugin') || 'unknown');
+        lines = [
+          'Plugin: ' + value('plugin'),
+          'Issue type: ' + value('issueType'),
+          '',
+          'Details:',
+          value('details'),
+          '',
+          'Contact: ' + (value('contact') || '(not provided)')
+        ];
+      } else {
+        subject = '[Aetherion Hub] Submit plugin: ' + (value('pluginName') || 'unknown');
+        lines = [
+          'Plugin name: ' + value('pluginName'),
+          'Plugin ID: ' + value('pluginId'),
+          'Source/repository: ' + (value('repoUrl') || '(not provided)'),
+          'Publisher/author: ' + (value('publisher') || '(not provided)'),
+          'Requested actions/scopes: ' + (value('scopes') || '(none declared)'),
+          '',
+          'Description:',
+          value('description'),
+          '',
+          'Licensing confirmation: own work or GPL-3.0-or-later compatible; no secrets/private data.',
+          'Contact: ' + (value('contact') || '(not provided)')
+        ];
+      }
+      var link = mailtoUrl(subject, lines);
+      var retry = document.getElementById('mailto-retry');
+      if (retry) retry.setAttribute('href', link);
+      confirmation.hidden = false;
+      confirmation.scrollIntoView({ block: 'nearest' });
+      try { window.location.href = link; } catch (_) {}
+    });
+    document.title = title + ' — Aetherion Hub';
   }
 
   function renderHome() {
@@ -305,6 +430,8 @@
       var id;
       try { id = decodeURIComponent(rawId); } catch (_) { id = rawId; }
       renderDetail(id);
+    } else if (hash === 'report' || hash === 'submit') {
+      renderFormPage(hash);
     } else {
       renderHome();
       document.title = 'Aetherion Hub — Plugins for Aetherion';

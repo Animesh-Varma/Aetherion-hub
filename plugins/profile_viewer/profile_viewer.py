@@ -90,6 +90,6 @@ def run(
             "message": "Profile loaded.",
         }
     except Exception as exc:
-        message = str(exc) or exc.__class__.__name__
+        message = str(exc) or "Plugin error"
         logger("Profile lookup error.")
         return {"ok": False, "error": message}

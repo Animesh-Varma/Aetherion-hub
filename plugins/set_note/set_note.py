@@ -330,6 +330,6 @@ def run(
             "message": "Note shared.",
         }
     except Exception as exc:
-        message = str(exc) or exc.__class__.__name__
+        message = str(exc) or "Plugin error"
         logger("Could not share your note.")
         return {"ok": False, "action": "notes.create", "error": message}

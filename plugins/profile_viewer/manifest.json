@@ -11,7 +11,7 @@
   "confirm_run": false,
   "confirm_title": "",
   "confirm_message": "",
-  "hash": "459f719308a2bac0eae6273761f3312c39ef02dc05f4853a86ff5d5abf47c691",
+  "hash": "b008c13cee649cb8ed0ad74428faeea1ea599bebeef55bef644efe604737c0bb",
   "bundle": "plugins/profile_viewer/profile_viewer.py",
   "background_sync_seconds": 0,
   "permissions": {

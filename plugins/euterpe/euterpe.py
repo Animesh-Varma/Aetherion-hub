@@ -13,10 +13,11 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
-from typing import Any, Callable, Dict, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from aetherion.plugins import PluginLogger
 from aetherion.ui import (
+    AppPickerField,
     BoolField,
     DropdownField,
     GifPickerField,
@@ -32,7 +33,7 @@ PLUGIN_VERSION = "0.0.1"
 PLUGIN_AUTHOR = "Animesh Varma"
 PLUGIN_ACTION_LABEL = "Update note"
 PLUGIN_PERMISSIONS = {
-    "actions": ["media.read", "notes.read", "notes.create"],
+    "actions": ["media.read", "notes.create"],
     "network_domains": ["lfm.xiffy.nl"],
     "storage": True,
     "secrets": [],
@@ -95,6 +96,8 @@ POLL_MINUTES_OPTIONS = ["1 min", "5 min", "10 min", "15 min", "30 min", "60 min"
 MONTH_ABBREVIATIONS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
 POLL_MINUTES_DEFAULT = "5 min"
 LASTFM_FEED_BASE = "https://lfm.xiffy.nl/"
+LIVE_LOOKUP_MIN_INTERVAL_MS = 8000
+_LAST_LIVE_LOOKUP_AT_MS = 0
 VISIBILITIES = {
     "friends": "FRIENDS",
     "all": "FRIENDS",
@@ -116,10 +119,17 @@ def build_ui() -> UIBuilder:
         title=PLUGIN_TITLE,
         description=PLUGIN_DESCRIPTION,
         settings={
+            "music_apps": AppPickerField(
+                label="Music apps",
+                description="Choose the music apps allowed to provide local now-playing. " +
+                "If none are selected, Euterpe ignores local media and uses the Last.fm fallback. " +
+                "Installed and observed music apps appear here.",
+                persistent=True,
+            ),
             "username": StringField(
                 label="Last.fm username",
                 default="",
-                description="Required only if the optional Last.fm recent-scrobbles fallback is enabled; " +
+                description="Required for the Last.fm fallback when no selected music app is playing; " +
                 "reads the public RSS feed at lfm.xiffy.nl (no API key).",
                 persistent=True,
             ),
@@ -141,15 +151,9 @@ def build_ui() -> UIBuilder:
                 persistent=True,
             ),
             "lastfm_fallback": BoolField(
-                label="Use Last.fm recent-scrobbles fallback",
-                default=False,
-                description="Off by default. When enabled and the device has no live now-playing access, reads the public community feed at lfm.xiffy.nl (username only). The feed lists the latest scrobbled track, not live now-playing.",
-                persistent=True,
-            ),
-            "attach_music": BoolField(
-                label="Attach matching song",
+                label="Use Last.fm fallback",
                 default=True,
-                description="Search Instagram music by title and artist and attach the closest match.",
+                description="On by default. When no selected music app is playing, reads the public feed at lfm.xiffy.nl with your username (best-effort now-playing row when available, otherwise the latest scrobbled track).",
                 persistent=True,
             ),
             "style": StylePickerField(
@@ -262,10 +266,21 @@ def _visibility(options: Dict[str, Any]) -> str:
     return normalized
 
 
-def _lastfm_feed_url(username: str) -> str:
+def _lastfm_feed_url(username: str, now_ms: Optional[int] = None) -> str:
     if not USERNAME_PATTERN.match(username):
         raise ValueError("Enter a valid Last.fm username (letters, numbers, _, - or .).")
-    return LASTFM_FEED_BASE + urllib.parse.quote(username, safe="")
+    url = LASTFM_FEED_BASE + urllib.parse.quote(username, safe="")
+    if now_ms is not None:
+        url += "?cb=" + str(int(now_ms))
+    return url
+
+
+def _live_lookup_due(now_ms: int) -> bool:
+    if _LAST_LIVE_LOOKUP_AT_MS <= 0:
+        return True
+    if now_ms < _LAST_LIVE_LOOKUP_AT_MS:
+        return True
+    return now_ms - _LAST_LIVE_LOOKUP_AT_MS >= LIVE_LOOKUP_MIN_INTERVAL_MS
 
 
 def _local_name(tag: Any) -> str:
@@ -273,25 +288,62 @@ def _local_name(tag: Any) -> str:
     return text.rsplit("}", 1)[-1] if "}" in text else text
 
 
-def _extract_track(xml_text: Any) -> Optional[Dict[str, Any]]:
+def _selected_apps(raw: Any) -> List[str]:
+    if not isinstance(raw, (list, tuple)):
+        return []
+    result: List[str] = []
+    for item in raw:
+        if not isinstance(item, str):
+            continue
+        package = item.strip()
+        if not package or len(package) > 200 or not re.match(r"^[A-Za-z0-9_.]+$", package):
+            continue
+        if package not in result:
+            result.append(package)
+    return result
+
+
+def _extract_track(xml_text: Any, username: Optional[str] = None) -> Optional[Dict[str, Any]]:
     if not isinstance(xml_text, str) or not xml_text.strip():
         raise ValueError("Last.fm feed was empty. Check the username and try again.")
     try:
         root = ET.fromstring(xml_text)
     except Exception:
         raise ValueError("Last.fm feed was not readable. Try again later.")
-    if _local_name(root.tag) == "error":
+    if _local_name(root.tag).lower() == "error":
         raise ValueError("Last.fm feed rejected the request.")
-    for item in root.iter():
-        if _local_name(item.tag) != "item":
+    channel = None
+    for child in list(root):
+        if _local_name(child.tag).lower() == "channel":
+            channel = child
+            break
+    if channel is None:
+        raise ValueError("Last.fm feed was not readable. Try again later.")
+    channel_title = ""
+    for child in list(channel):
+        if _local_name(child.tag).lower() == "title":
+            channel_title = "".join(child.itertext()).strip()
+            break
+    if not channel_title:
+        raise ValueError("Last.fm feed did not include a channel title.")
+    lowered_title = channel_title.lower()
+    if " - the end" in lowered_title or lowered_title in ("the end", "error"):
+        raise ValueError("Last.fm feed rejected the request.")
+    if username and lowered_title != (username + " - recent tracks").lower():
+        raise ValueError("Last.fm feed did not match this username.")
+    for item in list(channel):
+        if _local_name(item.tag).lower() != "item":
             continue
         fields: Dict[str, str] = {}
+        has_pubdate = False
         for child in list(item):
             name = _local_name(child.tag)
             if name in ("title", "artist", "track", "album", "pubDate"):
                 value = "".join(child.itertext()).strip()
                 if value and name not in fields:
                     fields[name] = value
+                if name == "pubDate" and value:
+                    has_pubdate = True
         title = fields.get("track", "").strip()
         artist = fields.get("artist", "").strip()
         if (not title or not artist) and fields.get("title"):
@@ -307,8 +359,8 @@ def _extract_track(xml_text: Any) -> Optional[Dict[str, Any]]:
             "title": title,
             "artist": artist,
             "album": fields.get("album", "").strip(),
-            "now_playing": True,
-            "published_at_ms": _parse_pubdate_ms(fields.get("pubDate", "")),
+            "now_playing": not has_pubdate,
+            "published_at_ms": None if not has_pubdate else _parse_pubdate_ms(fields.get("pubDate", "")),
         }
     return None
 
@@ -458,9 +510,8 @@ def run(
         comments_enabled = bool(options.get("comments_enabled", True))
         auto_sync = bool(options.get("_auto_sync", False))
         idle_check = bool(options.get("_idle_check", False))
-        # The UI schema default is False (latest scrobbled track is not live now-playing).
-        # Missing option keeps legacy fallback behavior for older callers/tests.
         allow_lastfm_fallback = bool(options.get("lastfm_fallback", True))
+        selected_apps = _selected_apps(options.get("music_apps"))
         now_ms = int(time.time() * 1000)
         last_listened_at_ms = _load_last_listened(sdk)
         host_last_played_at_ms: Optional[int] = None
@@ -475,74 +526,111 @@ def run(
             media_response = None
         if isinstance(media_response, dict) and media_response.get("status") == "SUCCESS":
             media_data = media_response.get("data") if isinstance(media_response.get("data"), dict) else {}
-            host_last_played_at_ms = _coerce_timestamp_ms(media_data.get("last_played_at_ms"))
             raw_track = media_data.get("track") if isinstance(media_data.get("track"), dict) else None
-            if media_data.get("playing") and raw_track is not None:
+            host_playing = bool(media_data.get("playing") and raw_track is not None)
+            if selected_apps:
+                host_last_played_at_ms = _coerce_timestamp_ms(media_data.get("last_played_at_ms"))
+            if host_playing and raw_track is not None:
                 title = str(raw_track.get("title") or "").strip()
                 artist = str(raw_track.get("artist") or "").strip()
                 album = str(raw_track.get("album") or "").strip()
-                if title:
+                package = str(
+                    raw_track.get("package_name")
+                    or media_data.get("package_name")
+                    or raw_track.get("package")
+                    or ""
+                ).strip()
+                if selected_apps and title and package in selected_apps:
                     track = {
                         "title": title,
                         "artist": artist,
                         "album": album,
                         "now_playing": True,
                         "source": "device",
+                        "package_name": package,
+                        "app_label": str(raw_track.get("app_label") or media_data.get("app_label") or ""),
                     }
                     source = "device"
                     media_status_known = True
-            elif media_data.get("media_access") is True:
-                # Notification access works and the host confirms nothing is playing:
-                # switch to the idle note rather than showing a stale Last.fm scrobble.
+                elif selected_apps:
+                    logger("Ignoring local media from an unselected app.")
+                else:
+                    logger("Ignoring local media; no music apps selected.")
+            elif media_data.get("media_access") is True and selected_apps:
+                # Notification access works and selected music apps are configured;
+                # the host confirms nothing is playing, so write the idle note.
                 media_status_known = True
-        if track is None and not idle_check and not media_status_known and allow_lastfm_fallback:
+
+        if (
+            track is None
+            and not (idle_check and selected_apps)
+            and not media_status_known
+            and allow_lastfm_fallback
+        ):
             if not username:
-                raise ValueError("Add your Last.fm username first.")
+                raise ValueError(
+                    "Add your Last.fm username in settings to use the Last.fm fallback."
+                )
+            if not _live_lookup_due(now_ms):
+                logger("Last.fm lookup throttled.")
+                return {
+                    "ok": True,
+                    "action": "notes.create",
+                    "status": "SUCCESS",
+                    "message": "Last.fm lookup throttled.",
+                    "skipped": True,
+                    "has_music": False,
+                    "has_gif": False,
+                    "playing": False,
+                }
+            global _LAST_LIVE_LOOKUP_AT_MS
+            _LAST_LIVE_LOOKUP_AT_MS = now_ms
             if not auto_sync:
                 logger("Checking Last.fm…")
-            net_response = sdk.net.get_text(_lastfm_feed_url(username))
+            net_response = sdk.net.get_text(_lastfm_feed_url(username, now_ms))
             if not isinstance(net_response, dict) or net_response.get("status") != "SUCCESS":
                 error = None
                 if isinstance(net_response, dict):
                     error = net_response.get("error_message")
                 raise ValueError(str(error or "Could not reach Last.fm."))
             data = net_response.get("data") if isinstance(net_response.get("data"), dict) else {}
-            track = _extract_track(data.get("text"))
+            track = _extract_track(data.get("text"), username=username)
             if track is not None:
                 track["source"] = "lastfm"
 
-        # Resolve the last-listened timestamp before formatting idle text.
         if track is not None:
             if source == "device":
-                logger("Using device now-playing.")
+                logger("Using selected music app now-playing.")
+            elif track.get("now_playing"):
+                logger("Using Last.fm now-playing.")
             else:
-                logger("Using the Last.fm recent-scrobbles fallback.")
+                logger("Using Last.fm recent-scrobbles fallback.")
         elif media_status_known:
-            logger("Nothing is playing on this device.")
+            logger("Nothing is playing on this device; using the idle note.")
         else:
-            logger("No playing track found.")
+            logger("No playing track found; using the idle note.")
 
         if track is not None and source == "device":
             last_listened_at_ms = now_ms
         elif track is not None and source == "lastfm":
-            published_ms = track.get("published_at_ms")
-            last_listened_at_ms = published_ms if isinstance(published_ms, int) and published_ms > 0 else now_ms
+            if track.get("now_playing"):
+                last_listened_at_ms = now_ms
+            else:
+                published_ms = track.get("published_at_ms")
+                last_listened_at_ms = (
+                    published_ms if isinstance(published_ms, int) and published_ms > 0 else now_ms
+                )
         elif host_last_played_at_ms is not None:
             last_listened_at_ms = host_last_played_at_ms
 
-        music: Optional[Dict[str, Any]] = None
         gif: Optional[Dict[str, Any]] = None
-        attach_music = bool(options.get("attach_music", True))
         if track is not None:
             template = str(options.get("playing_text") or "Currently listening to {title} — {artist}")
             text = _format_text(template, track)
             if not text:
                 raise ValueError("Add text for when a track is found.")
-            color_intent: Any = style if style is not None else (
-                "music" if attach_music else "default"
-            )
+            color_intent: Any = style if style is not None else "default"
         else:
-            logger("Nothing is playing; writing the idle note.")
             mode = str(options.get("idle_mode") or "Text").strip()
             if mode not in IDLE_MODES:
                 raise ValueError("Pick a valid idle mode.")
@@ -587,7 +675,6 @@ def run(
                 _normalize_track_part(track.get("artist", "")),
             )
             if fallback_key == _LAST_LOCAL_TRACK:
-                # The public feed still shows the last track that was played locally; keep the idle note.
                 logger("Ignoring the previous local track from the fallback feed.")
                 return {
                     "ok": True,
@@ -599,12 +686,8 @@ def run(
                     "has_gif": False,
                     "playing": True,
                 }
-            # A different fallback track was accepted, so the stale local track is no longer recent.
             _LAST_LOCAL_TRACK = None
 
-        # Persist when the user last listened. Local device playback observed now uses the
-        # observation time while playing; a stopped host provides last_played_at_ms (actual stop
-        # time); a Last.fm recent track uses its feed pubDate when present, else now.
         if track is not None and source in ("device", "lastfm"):
             _save_last_listened(sdk, last_listened_at_ms)
         elif host_last_played_at_ms is not None:
@@ -612,11 +695,11 @@ def run(
 
         signature_payload = {
             "username": username,
+            "selected_apps": selected_apps,
             "source": source,
             "track": track,
             "text": text,
             "style_or_color": style,
-            "attach_music": attach_music if track is not None else False,
             "gif": gif,
             "visibility": visibility,
             "comments_enabled": comments_enabled,
@@ -643,26 +726,8 @@ def run(
                 "playing": track is not None,
             }
 
-        if track is not None and attach_music:
-            logger("Looking for the song on Instagram…")
-            music_response = sdk.notes.find_music(
-                title=track["title"],
-                artist=track["artist"] or None,
-                album=track.get("album") or None,
-            )
-            if isinstance(music_response, dict) and music_response.get("status") == "SUCCESS":
-                data = music_response.get("data") if isinstance(music_response.get("data"), dict) else {}
-                music = _clean_music(data.get("music"))
-                if music is not None:
-                    logger("Found a matching song.")
-                else:
-                    logger("No matching song; using text.")
-            else:
-                logger("Could not find an exact music match; using text.")
-
-        color: Any
         if track is not None:
-            color = style if style is not None else ("music" if music is not None else "default")
+            color = style if style is not None else "default"
         else:
             color = color_intent
 
@@ -670,7 +735,7 @@ def run(
         response = sdk.notes.create(
             text=text,
             color=color,
-            music=music,
+            music=None,
             gif=gif,
             visibility=visibility,
             comments_enabled=comments_enabled,
@@ -693,11 +758,11 @@ def run(
             "status": status,
             "response": response,
             "message": "Note updated.",
-            "has_music": music is not None,
+            "has_music": False,
             "has_gif": gif is not None,
             "playing": track is not None,
         }
     except Exception as exc:
-        message = str(exc) or exc.__class__.__name__
+        message = str(exc) or "Plugin error"
         logger("Could not update your note.")
         return {"ok": False, "action": "notes.create", "error": message}

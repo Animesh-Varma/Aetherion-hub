@@ -9,7 +9,7 @@
       "manifest": "plugins/profile_viewer/manifest.json",
       "readme": "plugins/profile_viewer/README.md",
       "bundle": "plugins/profile_viewer/profile_viewer.py",
-      "hash": "459f719308a2bac0eae6273761f3312c39ef02dc05f4853a86ff5d5abf47c691"
+      "hash": "b008c13cee649cb8ed0ad74428faeea1ea599bebeef55bef644efe604737c0bb"
     },
     {
       "id": "set_note",
@@ -17,7 +17,7 @@
       "manifest": "plugins/set_note/manifest.json",
       "readme": "plugins/set_note/README.md",
       "bundle": "plugins/set_note/set_note.py",
-      "hash": "e8f61f56358e824fdc65996b80793a3ae0f6ee1fc5566298a2cee152a9a29325"
+      "hash": "e315e1e909993e49f0d18f4754f00cad0f3ffeda042fca9787f1b84f4defb060"
     },
     {
       "id": "euterpe",
@@ -25,7 +25,7 @@
       "manifest": "plugins/euterpe/manifest.json",
       "readme": "plugins/euterpe/README.md",
       "bundle": "plugins/euterpe/euterpe.py",
-      "hash": "648af1f5b87a05c586b9f1eb9c2e947e8e7b0997130973cff3ba2a2604367c40"
+      "hash": "087846f55ec7f7c6b007c0b9f6679b68f3389c803347424fd2ed9a4f01b85261"
     }
   ]
 }

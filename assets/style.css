@@ -271,3 +271,41 @@ h1 { font-size: 2.5rem; line-height: 1.08; letter-spacing: -0.03em; margin: 0 0 
   .footer-links { justify-content: flex-start; }
   .footer-links > * { margin-left: 0; margin-right: 12px; }
 }
+
+
+/* Mailto request forms (Report / Submit plugin) */
+.form-page { max-width: 760px; margin: 0 auto; padding: 8px 0 28px; }
+.form-page h1 { font-size: 2.3rem; line-height: 1.1; margin: 8px 0 12px; }
+.form-panel { padding: 20px; }
+.mailto-form { display: flex; flex-direction: column; }
+.mailto-form > * { margin-bottom: 14px; }
+.form-field { display: flex; flex-direction: column; }
+.form-field > * + * { margin-top: 6px; }
+.form-label { font-size: 0.86rem; font-weight: 600; color: var(--text); }
+.form-field input, .form-field select, .form-field textarea {
+  width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--text); font: inherit; outline: none;
+}
+.form-field textarea { resize: vertical; min-height: 108px; line-height: 1.45; }
+.form-field input:focus, .form-field select:focus, .form-field textarea:focus {
+  border-color: var(--line-strong); box-shadow: 0 0 0 3px var(--surface-2);
+}
+.required { color: var(--text); font-weight: 700; }
+.optional { color: var(--muted); font-weight: 400; font-size: 0.78rem; }
+.checkbox-row { display: flex; align-items: flex-start; font-size: 0.86rem; color: var(--text-soft); line-height: 1.45; }
+.checkbox-row input { margin: 3px 8px 0 0; flex: 0 0 auto; }
+.form-actions { display: flex; flex-wrap: wrap; align-items: center; }
+.form-actions > * { margin: 0 10px 8px 0; }
+.confirmation {
+  margin-top: 8px; padding: 16px; border: 1px solid var(--line);
+  border-radius: 12px; background: var(--surface-2);
+}
+.confirmation h2 { margin: 0 0 8px; font-size: 1rem; }
+.confirmation p { margin: 0 0 8px; font-size: 0.88rem; color: var(--text-soft); }
+.confirmation-actions { display: flex; flex-wrap: wrap; align-items: center; }
+.confirmation-actions > * { margin: 6px 10px 0 0; }
+.button-small { padding: 6px 11px; font-size: 0.82rem; }
+@media (max-width: 520px) {
+  .form-panel { padding: 16px; }
+  .form-page h1 { font-size: 1.9rem; }
+}

@@ -11,7 +11,7 @@
   "confirm_run": true,
   "confirm_title": "Share this note?",
   "confirm_message": "This replaces your current note on the account.",
-  "hash": "e8f61f56358e824fdc65996b80793a3ae0f6ee1fc5566298a2cee152a9a29325",
+  "hash": "e315e1e909993e49f0d18f4754f00cad0f3ffeda042fca9787f1b84f4defb060",
   "bundle": "plugins/set_note/set_note.py",
   "background_sync_seconds": 0,
   "permissions": {
