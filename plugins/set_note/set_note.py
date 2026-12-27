@@ -125,7 +125,8 @@ def build_ui() -> UIBuilder:
             "text": StringField(
                 label="Note",
                 default="",
-                description="Write something short for your friends. Leave empty when sharing music, location or a GIF.",
+                description="Write something for your friends; newlines are preserved. Leave empty when sharing music, location or a GIF.",
+                multiline=True,
             ),
             "music": MusicPickerField(
                 label="Music",
@@ -267,7 +268,7 @@ def run(
     options = options or {}
     logger = PluginLogger(sdk, log)
     try:
-        text = "" if options.get("text") is None else str(options.get("text")).strip()
+        text = "" if options.get("text") is None else str(options.get("text")).replace("\r\n", "\n").strip()
         music = _music_payload(options)
         location = _location_payload(options)
         gif = _gif_payload(options)

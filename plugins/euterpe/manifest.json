@@ -4,14 +4,14 @@
   "title": "Euterpe",
   "version": "0.0.1",
   "publisher": "Animesh Varma",
-  "description": "Show your currently playing track as an Instagram Note, with themes, normal colors, text + GIF idle fallbacks and an optional Last.fm recent-scrobbles fallback.",
+  "description": "Show your currently playing track as an Instagram Note, with themes, colors, text and GIF idle fallbacks.",
   "source": "hub",
   "hub_reviewed": true,
   "action_label": "Update note",
   "confirm_run": true,
   "confirm_title": "Update your note?",
-  "confirm_message": "This replaces your current note with your Last.fm activity.",
-  "hash": "5b51eebbebcbf9c0a87569c5c186a7e5cc8f59a8630c503022e7d1a64c15bb6f",
+  "confirm_message": "This replaces your current note with your current track or idle note.",
+  "hash": "648af1f5b87a05c586b9f1eb9c2e947e8e7b0997130973cff3ba2a2604367c40",
   "bundle": "plugins/euterpe/euterpe.py",
   "background_sync_seconds": 300,
   "permissions": {
@@ -27,5 +27,6 @@
     "secrets": [],
     "background_work": true,
     "no_step": false
-  }
+  },
+  "logo": "plugins/euterpe/logo.svg"
 }

@@ -125,10 +125,11 @@ def build_ui() -> UIBuilder:
             ),
             "playing_text": StringField(
                 label="Note text when a track is found",
-                default="Listening to {title} — {artist}",
+                default="Currently listening to {title} — {artist}",
                 description="Placeholders: {title}, {artist}, {album}. Uses your current device track, " +
-                "or the latest scrobbled Last.fm track when the device is not playing.",
+                "or the latest scrobbled Last.fm track when the device is not playing. Newlines are preserved.",
                 persistent=True,
+                multiline=True,
             ),
             "poll_minutes": DropdownField(
                 label="Last.fm fallback polling interval",
@@ -159,21 +160,23 @@ def build_ui() -> UIBuilder:
                 persistent=True,
             ),
             "idle_mode": DropdownField(
-                label="When no track is found",
+                label="Idle",
                 options=IDLE_MODES,
                 default="Text",
-                description="Fallback when the Last.fm feed returns no tracks. Text + GIF sends both together; theme modes apply your theme/color.",
+                description="Idle note when nothing is playing. Text + GIF sends both together; theme modes apply your theme/color.",
                 persistent=True,
             ),
             "idle_text": StringField(
                 label="Idle text",
-                default="Not listening right now",
-                description="Template variables: {last_listened_hm} (hours + minutes, e.g. '2 hours 15 mins'; " +
+                default="Not listening to anything right now",
+                description="Shown when nothing is playing. Template variables: {last_listened_hm} (hours + minutes, e.g. '2 hours 15 mins'; " +
                 "under 1 hour '45 mins'), {last_listened_mins} (total whole minutes, e.g. '135 mins'), " +
-                "{last_listened_at} (12-hour local time, e.g. '3 dec at 4:54 AM'), {last_listened_at_24} " +
-                "(24-hour local time, e.g. '3 dec at 16:54'). Unknown/no recorded timestamp -> 'never'. " +
-                "Used by Text, Text + GIF, Text + theme and Text + GIF + theme idle modes.",
+                "{last_listened_at} (12-hour local time, e.g. '3 dec 4:54 AM'), {last_listened_at_24} " +
+                "(24-hour local time, e.g. '3 dec 16:54'). Unknown/no recorded timestamp -> 'never'. " +
+                "Example: 'Not listening to anything right now' + 'Last listened at {last_listened_at}'. " +
+                "Newlines are preserved. Used by Text, Text + GIF, Text + theme and Text + GIF + theme idle modes.",
                 persistent=True,
+                multiline=True,
             ),
             "idle_gif": GifPickerField(
                 label="Idle GIF",
@@ -405,7 +408,7 @@ def _format_last_listened_at(timestamp_ms: Optional[int], tz: Any = None) -> str
     month = MONTH_ABBREVIATIONS[local.month - 1]
     hour12 = local.hour % 12 or 12
     suffix = "AM" if local.hour < 12 else "PM"
-    return f"{local.day} {month} at {hour12}:{local.minute:02d} {suffix}"
+    return f"{local.day} {month} {hour12}:{local.minute:02d} {suffix}"
 
 
 def _format_last_listened_at_24(timestamp_ms: Optional[int], tz: Any = None) -> str:
@@ -413,7 +416,7 @@ def _format_last_listened_at_24(timestamp_ms: Optional[int], tz: Any = None) -> 
     if local is None:
         return "never"
     month = MONTH_ABBREVIATIONS[local.month - 1]
-    return f"{local.day} {month} at {local.hour:02d}:{local.minute:02d}"
+    return f"{local.day} {month} {local.hour:02d}:{local.minute:02d}"
 
 
 def _format_idle_text(
@@ -427,14 +430,14 @@ def _format_idle_text(
     text = text.replace("{last_listened_mins}", _format_last_listened_mins(last_listened_at_ms, now_ms))
     text = text.replace("{last_listened_at_24}", _format_last_listened_at_24(last_listened_at_ms, tz))
     text = text.replace("{last_listened_at}", _format_last_listened_at(last_listened_at_ms, tz))
-    return " ".join(text.split()).strip()
+    return text.strip()
 
 
 def _format_text(template: str, track: Dict[str, str]) -> str:
     text = template.replace("{title}", track["title"])
     text = text.replace("{artist}", track["artist"])
     text = text.replace("{album}", track.get("album", ""))
-    return " ".join(text.split()).strip()
+    return text.strip()
 
 
 def _normalize_track_part(raw: Any) -> str:
@@ -509,6 +512,16 @@ def run(
                 track["source"] = "lastfm"
 
         # Resolve the last-listened timestamp before formatting idle text.
+        if track is not None:
+            if source == "device":
+                logger("Using device now-playing.")
+            else:
+                logger("Using the Last.fm recent-scrobbles fallback.")
+        elif media_status_known:
+            logger("Nothing is playing on this device.")
+        else:
+            logger("No playing track found.")
+
         if track is not None and source == "device":
             last_listened_at_ms = now_ms
         elif track is not None and source == "lastfm":
@@ -521,7 +534,7 @@ def run(
         gif: Optional[Dict[str, Any]] = None
         attach_music = bool(options.get("attach_music", True))
         if track is not None:
-            template = str(options.get("playing_text") or "Listening to {title} — {artist}")
+            template = str(options.get("playing_text") or "Currently listening to {title} — {artist}")
             text = _format_text(template, track)
             if not text:
                 raise ValueError("Add text for when a track is found.")
@@ -529,6 +542,7 @@ def run(
                 "music" if attach_music else "default"
             )
         else:
+            logger("Nothing is playing; writing the idle note.")
             mode = str(options.get("idle_mode") or "Text").strip()
             if mode not in IDLE_MODES:
                 raise ValueError("Pick a valid idle mode.")
@@ -549,7 +563,7 @@ def run(
                         # idle note instead of failing.
                         gif = None
                         if not text:
-                            text = "Not listening right now"
+                            text = "Not listening to anything right now"
                     else:
                         raise ValueError("Pick an idle GIF or change the idle mode.")
             if not text and gif is None:
@@ -574,6 +588,7 @@ def run(
             )
             if fallback_key == _LAST_LOCAL_TRACK:
                 # The public feed still shows the last track that was played locally; keep the idle note.
+                logger("Ignoring the previous local track from the fallback feed.")
                 return {
                     "ok": True,
                     "action": "notes.create",
@@ -616,6 +631,7 @@ def run(
             and signature == _LAST_AUTO_SIGNATURE
             and (time.time() - _LAST_AUTO_AT) < _AUTO_REFRESH_SECONDS
         ):
+            logger("Note already up to date.")
             return {
                 "ok": True,
                 "action": "notes.create",
@@ -637,6 +653,10 @@ def run(
             if isinstance(music_response, dict) and music_response.get("status") == "SUCCESS":
                 data = music_response.get("data") if isinstance(music_response.get("data"), dict) else {}
                 music = _clean_music(data.get("music"))
+                if music is not None:
+                    logger("Found a matching song.")
+                else:
+                    logger("No matching song; using text.")
             else:
                 logger("Could not find an exact music match; using text.")
 

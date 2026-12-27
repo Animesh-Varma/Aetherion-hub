@@ -2,19 +2,24 @@
 
 **Plugin ID:** `profile_viewer` · **Version:** `0.0.1` · **Publisher:** Animesh Varma
 
-Open an Instagram profile inside Aetherion, including profiles that are only visible to mutual followers. Enter a username without `@` and the plugin asks the host for the profile view; the app renders the avatar, bio, links, highlights and posts grid.
+Open an Instagram profile inside Aetherion — including private profiles visible to a mutual follower — with avatar, bio, links, highlights and posts grid.
+
+## Setup
+
+Open **Plugins → Installed → Profile Viewer → Settings**, enter an Instagram username (without `@`) and tap **Open profile**. The profile opens in the app's viewer; Back returns to the plugin settings.
 
 ## Permissions
 
 - `profile.read` — read the profile you requested.
 - Foreground only (`background_work: false`).
-- No network hosts beyond the host app's own Instagram session, no persistent settings or secrets.
+- No external network hosts, local settings storage or secrets.
 
-## Files
+## Notes and limits
 
-- `manifest.json` — authoritative Hub manifest.
-- `profile_viewer.py` — plugin bundle (not downloaded by app metadata sync).
+- Private profiles remain subject to Instagram's visibility rules; the plugin does not bypass permissions.
+- Only profiles your signed-in account can view are returned.
+- In-process plugins are not sandboxed. **Reviewed** means listed in the Aetherion Hub and reviewed by Aetherion maintainers; it is not a security audit.
 
-## Limitations
+Contact: <animesh_varma@protonmail.com>
 
-Private profiles remain subject to Instagram's visibility rules; the app does not bypass permissions. Unofficial/custom copies run in-process in the app's Python runtime and are not sandboxed.
+Aetherion is an independent project, not affiliated with or endorsed by Meta Platforms, Inc. or Instagram.

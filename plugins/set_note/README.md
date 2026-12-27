@@ -2,20 +2,32 @@
 
 **Plugin ID:** `set_note` · **Version:** `0.0.1` · **Publisher:** Animesh Varma
 
-Compose and share an Instagram Note with text, music search, location search, a GIF, animated themes or normal colors, audience selection, and comments.
+Compose and share an Instagram Note with multi-line text, music, location, a GIF, an animated theme or normal color, audience and comments options.
+
+## Setup
+
+Open **Plugins → Installed → Set Note → Settings**:
+
+- Write a note (line breaks are preserved) or leave the text empty when attaching music, a location or a GIF.
+- Pick at most one attachment: music (suggestions or live search), a location search result or a GIF.
+- Choose a theme or color swatch, share with **Friends** or **Close friends**, and allow or disable comments.
+- Tap **Share note**, confirm, and the host prepares the native composer before sending the note.
+
+`visibility` and `comments_enabled` are saved for the next run. Music, location and GIF pickers are ephemeral and never persisted.
 
 ## Permissions
 
 - `notes.create` — replace the signed-in account's current Note.
-- Local settings storage; last selected options are saved.
+- Local settings storage for saved options.
 - Foreground only (`background_work: false`).
-- No direct external network hosts or stored secrets.
+- No external network hosts or stored secrets.
 
-## Files
+## Notes and limits
 
-- `manifest.json` — authoritative Hub manifest.
-- `set_note.py` — plugin bundle (not downloaded by app metadata sync).
+- Sharing a note replaces your current Note; the host asks for confirmation before the write.
+- Per-note pickers are one-shot; pick them again for each note.
+- In-process plugins are not sandboxed. **Reviewed** means listed in the Aetherion Hub and reviewed by Aetherion maintainers; it is not a security audit.
 
-## Notes
+Contact: <animesh_varma@protonmail.com>
 
-The host performs the native composer preparation automatically before a note is created and asks for confirmation. Pickers such as music, location and GIF are ephemeral and are not persisted between runs.
+Aetherion is an independent project, not affiliated with or endorsed by Meta Platforms, Inc. or Instagram.

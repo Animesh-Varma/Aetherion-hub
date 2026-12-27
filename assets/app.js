@@ -4,16 +4,25 @@
 
   var RAW_BASE = 'https://raw.githubusercontent.com/Animesh-Varma/Aetherion-hub/master/';
   var REPO_URL = 'https://github.com/Animesh-Varma/Aetherion-hub';
+  var APP_URL = 'https://github.com/Animesh-Varma/Aetherion-app';
+  var SDK_REPO_URL = 'https://github.com/Animesh-Varma/Aetherion-SDK';
   var SDK_PAGE = 'https://animesh-varma.github.io/Aetherion-SDK/';
+  var THEME_KEY = 'aetherion-hub-theme';
+
+  // Google Forms placeholders — set to the public https://docs.google.com/forms/... URLs when ready.
+  // While empty (or not https), the storefront shows disabled "coming soon" controls, never dead links.
+  var REPORT_FORM_URL = '';
+  var SUBMIT_PLUGIN_FORM_URL = '';
+
   var ACTION_LABELS = {
-    'notes.read': 'Read Notes',
-    'notes.create': 'Create/replace Note',
-    'notes.delete': 'Delete Note',
+    'notes.read': 'Read notes',
+    'notes.create': 'Write note',
+    'notes.delete': 'Delete note',
     'profile.read': 'View profiles',
     'media.read': 'See now playing'
   };
 
-  var state = { plugins: [], query: '', filter: 'all', indexUpdated: '', error: null };
+  var state = { plugins: [], query: '', filter: 'all', error: null };
 
   function esc(value) {
     return window.AetherionMarkdown.escapeHtml(value);
@@ -23,13 +32,23 @@
     return ACTION_LABELS[String(action).toLowerCase()] || String(action);
   }
 
+  function safeLogo(manifest) {
+    if (!manifest || typeof manifest.logo !== 'string') return '';
+    if (!/^plugins\/[A-Za-z0-9_-]+\/logo\.svg$/.test(manifest.logo)) return '';
+    if (manifest.logo !== 'plugins/' + String(manifest.id) + '/logo.svg') return '';
+    return manifest.logo;
+  }
+
   function scopeBadges(manifest) {
     var perms = manifest.permissions || {};
+    var actions = perms.actions || [];
+    var domains = perms.network_domains || [];
+    var secrets = perms.secrets || [];
     var chips = [];
-    (perms.actions || []).forEach(function (action) {
+    actions.forEach(function (action) {
       chips.push('<span class="chip chip-action" title="' + esc(action) + '">' + esc(prettyAction(action)) + '</span>');
     });
-    (perms.network_domains || []).forEach(function (domain) {
+    domains.forEach(function (domain) {
       chips.push('<span class="chip chip-network" title="Allowed HTTPS host">' + esc(domain) + '</span>');
     });
     if (perms.background_work) {
@@ -39,22 +58,32 @@
       chips.push('<span class="chip chip-muted">Foreground only</span>');
     }
     if (perms.storage) chips.push('<span class="chip chip-storage">Local settings</span>');
-    if ((perms.secrets || []).length) {
-      chips.push('<span class="chip chip-warning">Secrets: ' + esc(perms.secrets.join(', ')) + '</span>');
+    if (secrets.length) {
+      chips.push('<span class="chip chip-warning">Secrets: ' + esc(secrets.join(', ')) + '</span>');
     }
-    if (perms.no_step) chips.push('<span class="chip chip-muted">No host preparation steps</span>');
-    if (!chips.length) chips.push('<span class="chip chip-muted">No scopes requested</span>');
+    if (perms.no_step) chips.push('<span class="chip chip-muted">Skips host preparation</span>');
     return chips.join('');
   }
 
   function trustBadge(manifest) {
     if (manifest.hub_reviewed && manifest.source === 'hub') {
-      return '<span class="badge badge-reviewed" title="Listed/curated in the Aetherion Hub manifest; not a security audit">Reviewed</span>';
+      return '<span class="badge badge-reviewed" title="Listed in the Hub; reviewed by Aetherion maintainers">Reviewed</span>';
     }
     if (manifest.source === 'included') {
-      return '<span class="badge badge-included">Included</span>';
+      return '<span class="badge badge-included" title="App-owned plugin">Included</span>';
     }
-    return '<span class="badge badge-unofficial">Unlisted</span>';
+    return '<span class="badge badge-unofficial" title="Local plugin with no Hub manifest">Unlisted</span>';
+  }
+
+  function iconHtml(manifest, large) {
+    var logo = safeLogo(manifest);
+    if (logo) {
+      var size = large ? 52 : 40;
+      return '<img class="plugin-logo' + (large ? ' plugin-logo-large' : '') + '" src="' + esc(logo) +
+        '" alt="" width="' + size + '" height="' + size + '" loading="lazy" decoding="async">';
+    }
+    var initial = (manifest.title || '?').trim().charAt(0).toUpperCase();
+    return '<span class="monogram' + (large ? ' monogram-large' : '') + '" aria-hidden="true">' + esc(initial) + '</span>';
   }
 
   function matchesFilter(plugin) {
@@ -80,10 +109,9 @@
 
   function pluginCard(plugin) {
     var m = plugin.manifest;
-    var initial = (m.title || '?').trim().charAt(0).toUpperCase();
     return '<a class="plugin-card" href="#/plugin/' + encodeURIComponent(m.id) + '" data-plugin="' + esc(m.id) + '">' +
       '<div class="card-head">' +
-        '<span class="monogram" aria-hidden="true">' + esc(initial) + '</span>' +
+        iconHtml(m, false) +
         '<div class="card-title-wrap"><h3>' + esc(m.title) + '</h3>' +
           '<div class="card-meta"><span class="version">v' + esc(m.version) + '</span>' +
           (trustBadge(m)) +
@@ -111,22 +139,38 @@
     grid.innerHTML = list.map(pluginCard).join('');
   }
 
+  function safeFormUrl(url) {
+    return typeof url === 'string' && /^https:\/\/[^\s"'<>]+$/.test(url) ? url : '';
+  }
+
+  function formLink(label, url) {
+    var safe = safeFormUrl(url);
+    if (safe) {
+      return '<a class="button button-small" href="' + esc(safe) + '" target="_blank" rel="noopener noreferrer">' + esc(label) + '</a>';
+    }
+    return '<span class="button button-small button-placeholder" aria-disabled="true" title="Link coming soon">' +
+      esc(label) + ' <span class="placeholder-note">coming soon</span></span>';
+  }
+
+  function renderFormLinks() {
+    var nodes = document.querySelectorAll('[data-form-links]');
+    var html = formLink('Report a plugin', REPORT_FORM_URL) + formLink('Submit a plugin', SUBMIT_PLUGIN_FORM_URL);
+    Array.prototype.forEach.call(nodes, function (node) { node.innerHTML = html; });
+  }
+
   function renderHome() {
     var app = document.getElementById('app');
     app.innerHTML =
       '<section class="hero">' +
         '<div class="eyebrow">Aetherion plugin registry</div>' +
         '<h1>Plugins for Aetherion</h1>' +
-        '<p class="lede">Curated plugins for the Aetherion Android host. Read the README, check the scopes, then install from inside the app — the browser storefront cannot install plugins directly.</p>' +
+        '<p class="lede">Browse plugins listed in the Aetherion Hub. Read the README, check the requested scopes, then install from inside the Aetherion app — the storefront cannot install plugins directly.</p>' +
         '<div class="hero-actions">' +
           '<a class="button button-primary" href="#plugin-search">Browse plugins</a>' +
+          '<a class="button" href="' + APP_URL + '" target="_blank" rel="noopener noreferrer">Aetherion app</a>' +
+          '<a class="button" href="' + SDK_REPO_URL + '" target="_blank" rel="noopener noreferrer">Aetherion SDK</a>' +
           '<a class="button" href="' + SDK_PAGE + '" target="_blank" rel="noopener noreferrer">SDK availability</a>' +
-          '<a class="button" href="' + REPO_URL + '" target="_blank" rel="noopener noreferrer">GitHub repository</a>' +
-        '</div>' +
-        '<div class="stats">' +
-          '<div class="stat"><span class="stat-value" id="stat-count">' + state.plugins.length + '</span><span class="stat-label">Available plugins</span></div>' +
-          '<div class="stat"><span class="stat-value">Reviewed</span><span class="stat-label">Curated manifest + bundle hash, not a security audit</span></div>' +
-          '<div class="stat"><span class="stat-value">Explicit</span><span class="stat-label">Install only after a 10-second warning in the app</span></div>' +
+          '<a class="button" href="' + REPO_URL + '" target="_blank" rel="noopener noreferrer">Hub on GitHub</a>' +
         '</div>' +
       '</section>' +
       '<section class="catalog" id="plugin-search">' +
@@ -143,21 +187,24 @@
             '</select></label>' +
           '<span class="result-count" id="result-count" aria-live="polite"></span>' +
         '</div>' +
-        (state.indexUpdated ? '<p class="updated">Index updated ' + esc(state.indexUpdated) + '. Metadata sync in the app updates manifests and READMEs only — never plugin code.</p>' : '') +
         '<div class="plugin-grid" id="plugin-grid"></div>' +
       '</section>';
 
     var search = document.getElementById('search-input');
     var filter = document.getElementById('scope-filter');
     if (filter) filter.value = state.filter;
-    search.addEventListener('input', function () {
-      state.query = search.value;
-      renderList();
-    });
-    filter.addEventListener('change', function () {
-      state.filter = filter.value;
-      renderList();
-    });
+    if (search) {
+      search.addEventListener('input', function () {
+        state.query = search.value;
+        renderList();
+      });
+    }
+    if (filter) {
+      filter.addEventListener('change', function () {
+        state.filter = filter.value;
+        renderList();
+      });
+    }
     renderList();
   }
 
@@ -183,6 +230,7 @@
     var bundleRel = plugin.entry.bundle;
     var rawManifest = RAW_BASE + manifestRel.split('/').map(encodeURIComponent).join('/');
     var rawBundle = RAW_BASE + bundleRel.split('/').map(encodeURIComponent).join('/');
+    var logoRel = safeLogo(m);
     var rendered = window.AetherionMarkdown.render(plugin.readme || '');
 
     app.innerHTML =
@@ -191,7 +239,7 @@
         '<article class="detail-main">' +
           '<header class="detail-header">' +
             '<div class="detail-title-row">' +
-              '<span class="monogram monogram-large" aria-hidden="true">' + esc((m.title || '?').charAt(0).toUpperCase()) + '</span>' +
+              iconHtml(m, true) +
               '<div><h1>' + esc(m.title) + '</h1>' +
                 '<div class="card-meta"><span class="version">v' + esc(m.version) + '</span>' + trustBadge(m) +
                   '<span class="publisher">by ' + esc(m.publisher || 'Unknown') + '</span></div>' +
@@ -209,11 +257,11 @@
             '<h2>Install in Aetherion</h2>' +
             '<ol class="steps">' +
               '<li>Open Aetherion → <strong>Plugins</strong> → <strong>Hub</strong>.</li>' +
-              '<li>Tap <strong>' + esc(m.title) + '</strong> and read its README and scopes.</li>' +
-              '<li>Tap <strong>Install</strong> and wait through the <strong>10-second warning/consent</strong>.</li>' +
+              '<li>Open <strong>' + esc(m.title) + '</strong> and read its README and scopes.</li>' +
+              '<li>Tap <strong>Install</strong> and confirm the consent prompt.</li>' +
               '<li>Aetherion downloads the <code>.py</code> bundle, verifies the manifest SHA-256 and declared scopes, then installs it.</li>' +
             '</ol>' +
-            '<p class="fine-print">This website has no direct install API. Plugin code is only downloaded by Aetherion after you explicitly start the install flow. <strong>Reviewed</strong> means listed/curated in the Hub — it is not a security audit; plugins run in-process and are not sandboxed.</p>' +
+            '<p class="fine-print">The storefront has no direct install API. Plugin code is downloaded only by Aetherion after you explicitly start the install flow. <strong>Reviewed</strong> means listed in the Hub and reviewed by Aetherion maintainers — it is not a security audit.</p>' +
           '</section>' +
           '<section class="panel">' +
             '<h2>Metadata &amp; files</h2>' +
@@ -230,6 +278,7 @@
               '<a href="' + esc(rawManifest) + '" target="_blank" rel="noopener noreferrer">raw manifest</a>' +
               '<a href="' + esc(rawBundle) + '" target="_blank" rel="noopener noreferrer">raw ' + esc(m.id) + '.py bundle</a>' +
               '<a href="' + esc(bundleRel) + '" target="_blank" rel="noopener noreferrer">' + esc(m.id) + '.py</a>' +
+              (logoRel ? '<a href="' + esc(logoRel) + '" target="_blank" rel="noopener noreferrer">logo.svg</a>' : '') +
             '</div>' +
           '</section>' +
           '<section class="panel">' +
@@ -237,8 +286,14 @@
             '<div class="chips">' + scopeBadges(m) + '</div>' +
             ((perms.network_domains || []).length ? '<p class="fine-print">Network hosts: ' + esc(perms.network_domains.join(', ')) + ' (exact HTTPS allowlist).</p>' : '<p class="fine-print">No external network hosts requested.</p>') +
           '</section>' +
+          '<section class="panel">' +
+            '<h2>Report or submit</h2>' +
+            '<div class="form-links" data-form-links></div>' +
+            '<p class="fine-print">Report a problem with this listing, or submit a new plugin for review.</p>' +
+          '</section>' +
         '</aside>' +
       '</div>';
+    renderFormLinks();
     document.title = m.title + ' v' + m.version + ' — Aetherion Hub';
   }
 
@@ -246,12 +301,13 @@
     if (state.error) return;
     var hash = location.hash.replace(/^#\/?/, '');
     if (hash.indexOf('plugin/') === 0) {
-      renderDetail(decodeURIComponent(hash.slice('plugin/'.length)));
+      var rawId = hash.slice('plugin/'.length);
+      var id;
+      try { id = decodeURIComponent(rawId); } catch (_) { id = rawId; }
+      renderDetail(id);
     } else {
       renderHome();
-      if (!document.title || document.title.indexOf('Aetherion Hub') === -1) {
-        document.title = 'Aetherion Hub — Reviewed plugins for Aetherion';
-      }
+      document.title = 'Aetherion Hub — Plugins for Aetherion';
     }
     window.scrollTo(0, 0);
   }
@@ -272,7 +328,6 @@
       var indexResponse = await fetch('plugins/index.json', { cache: 'no-store' });
       if (!indexResponse.ok) throw new Error('plugins/index.json returned HTTP ' + indexResponse.status);
       var index = await indexResponse.json();
-      state.indexUpdated = index.updated || '';
       var entries = Array.isArray(index.plugins) ? index.plugins : [];
       var loaded = await Promise.all(entries.map(async function (entry) {
         if (!entry || typeof entry.id !== 'string' || typeof entry.manifest !== 'string') return null;
@@ -299,38 +354,62 @@
     }
   }
 
-  function initTheme() {
-    var stored = null;
-    try { stored = localStorage.getItem('aetherion-hub-theme'); } catch (_) {}
-    var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    var theme = stored || (prefersDark ? 'dark' : 'light');
-    applyTheme(theme);
-    var button = document.getElementById('theme-toggle');
-    if (button) {
-      button.addEventListener('click', function () {
-        var current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-        var next = current === 'dark' ? 'light' : 'dark';
-        applyTheme(next);
-        try { localStorage.setItem('aetherion-hub-theme', next); } catch (_) {}
-      });
+  function storedTheme() {
+    try {
+      var value = localStorage.getItem(THEME_KEY);
+      return value === 'light' || value === 'dark' ? value : null;
+    } catch (_) {
+      return null;
     }
+  }
+
+  function systemTheme() {
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
 
   function applyTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
     var button = document.getElementById('theme-toggle');
     if (button) {
-      button.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
-      button.setAttribute('title', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+      var next = theme === 'dark' ? 'light' : 'dark';
+      var label = 'Switch to ' + next + ' theme';
+      button.setAttribute('aria-label', label);
+      button.setAttribute('title', label);
+      button.setAttribute('aria-pressed', theme === 'light' ? 'true' : 'false');
       button.innerHTML = theme === 'dark' ?
         '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2.2M12 19.8V22M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2 12h2.2M19.8 12H22M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' :
         '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
     }
   }
 
+  function initTheme() {
+    applyTheme(storedTheme() || systemTheme());
+    var button = document.getElementById('theme-toggle');
+    if (button) {
+      button.addEventListener('click', function () {
+        var current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+        var next = current === 'dark' ? 'light' : 'dark';
+        applyTheme(next);
+        try { localStorage.setItem(THEME_KEY, next); } catch (_) {}
+      });
+    }
+    var media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    if (media) {
+      var onSystemChange = function () {
+        if (!storedTheme()) applyTheme(systemTheme());
+      };
+      if (media.addEventListener) {
+        media.addEventListener('change', onSystemChange);
+      } else if (media.addListener) {
+        media.addListener(onSystemChange);
+      }
+    }
+  }
+
   window.addEventListener('hashchange', render);
   document.addEventListener('DOMContentLoaded', function () {
     initTheme();
+    renderFormLinks();
     load();
   });
 })();

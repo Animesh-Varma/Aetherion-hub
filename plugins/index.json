@@ -17,7 +17,7 @@
       "manifest": "plugins/set_note/manifest.json",
       "readme": "plugins/set_note/README.md",
       "bundle": "plugins/set_note/set_note.py",
-      "hash": "25ccf5f319eac9b6763c319af26b96e6eb4b9b49cc3e10e11e1939c4e93c2704"
+      "hash": "e8f61f56358e824fdc65996b80793a3ae0f6ee1fc5566298a2cee152a9a29325"
     },
     {
       "id": "euterpe",
@@ -25,7 +25,7 @@
       "manifest": "plugins/euterpe/manifest.json",
       "readme": "plugins/euterpe/README.md",
       "bundle": "plugins/euterpe/euterpe.py",
-      "hash": "5b51eebbebcbf9c0a87569c5c186a7e5cc8f59a8630c503022e7d1a64c15bb6f"
+      "hash": "648af1f5b87a05c586b9f1eb9c2e947e8e7b0997130973cff3ba2a2604367c40"
     }
   ]
 }
