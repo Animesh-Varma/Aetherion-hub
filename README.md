@@ -4,7 +4,7 @@
 
 The plugin listing for [Aetherion](https://github.com/Animesh-Varma/Aetherion-app): manifests, bundles, READMEs and logos, plus a static storefront.
 
-**Also see:** [Aetherion app](https://github.com/Animesh-Varma/Aetherion-app) · [Aetherion SDK](https://github.com/Animesh-Varma/Aetherion-SDK) · [SDK availability](https://animesh-varma.github.io/Aetherion-SDK/) · [Hub storefront](https://animesh-varma.github.io/Aetherion-hub/)
+**Also see:** [Aetherion app](https://github.com/Animesh-Varma/Aetherion-app) · [Aetherion SDK](https://github.com/Animesh-Varma/Aetherion-SDK) · [SDK availability](https://animesh-varma.github.io/Aetherion-SDK/) · [SDK operations](https://animesh-varma.github.io/Aetherion-SDK/#cat-notes) · [Hub storefront](https://animesh-varma.github.io/Aetherion-hub/)
 
 Contact: <animesh_varma@protonmail.com>
 
