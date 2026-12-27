@@ -2,7 +2,7 @@
 
 **Plugin ID:** `euterpe` · **Version:** `0.0.1` · **Publisher:** Animesh Varma
 
-Share what you are listening to as an Instagram Note, or switch to an idle Note when nothing is playing. Supports themes, normal colors, idle text + GIF combinations and a best-effort Last.fm fallback. Euterpe does not attach Instagram music to the Note.
+Share what you are listening to as a Note, or switch to an idle Note when nothing is playing. Supports themes, normal colors, idle text + GIF combinations and a best-effort Last.fm fallback. Euterpe does not attach music to the Note.
 
 ## Setup
 
@@ -11,12 +11,12 @@ Open **Plugins → Installed → Euterpe → Settings**:
 - **Music apps** (`music_apps`, default none): select the music apps allowed to provide local now-playing (installed and observed apps with package names are listed). Local media from unselected apps is ignored. If no apps are selected, Euterpe uses the Last.fm fallback.
 - **Note text** (`playing_text`, default `Currently listening to {title} — {artist}`): supports `{title}`, `{artist}` and `{album}`. Newlines are preserved.
 - **Idle** (`idle_mode`): note shown when nothing is playing: `Text`, `GIF`, `Text + GIF`, `Text + theme`, `GIF + theme` or `Text + GIF + theme`.
-- **Idle text** (`idle_text`, default `Not listening to anything right now`): supports these last-listened variables:
+- **Idle text** (`idle_text`, default two lines: `Not listening to anything right now` followed by `Last listened at {last_listened_at}`): supports these last-listened variables:
   - `{last_listened_hm}` — hours + minutes since last listened, e.g. `2 hours 15 mins`, `45 mins`.
   - `{last_listened_mins}` — total whole minutes, e.g. `135 mins`.
   - `{last_listened_at}` — 12-hour local time, e.g. `3 dec 4:54 AM`.
   - `{last_listened_at_24}` — 24-hour local time, e.g. `3 dec 16:54`.
-  - Unknown timestamps render `never`. Newlines are preserved; for example `Not listening to anything right now` followed by `Last listened at {last_listened_at}`.
+  - Unknown timestamps render `never`. Newlines are preserved.
 - **Last.fm username**: required when the Last.fm fallback is used. Reads the public community feed at `lfm.xiffy.nl` with only a username; no API key or secret.
 - **Use Last.fm fallback** (`lastfm_fallback`): **on by default**. When no selected music app is playing, Euterpe reads the feed best-effort: the live now-playing row if present (first item without `pubDate`), otherwise the latest scrobbled track. Lookups are throttled (at least 8 seconds between requests). The feed is a volunteer community service and may lag or go offline.
 - **Theme / color**, **Idle GIF**, **Share with** and **Allow comments**. The idle GIF choice is stored only as a non-sensitive `gif_media_id` / `is_sticker` config value; per-note pickers stay ephemeral.
@@ -37,10 +37,6 @@ Background auto-sync is **experimental** and requires a separate explicit opt-in
 
 - Notification access is required for local selected-app now-playing detection.
 - The `lfm.xiffy.nl` community feed is not an official Last.fm API, may change or go offline, lists scrobbled tracks after they finish, and only shows live now-playing when the user's scrobbler sends now-playing updates; it may lag or linger. No API keys or bot-challenge bypass are used.
-- Instagram music attachment is intentionally omitted so an unintended song cannot be attached to the Note.
+- Music attachment is intentionally omitted so an unintended song cannot be attached to the Note.
 - Background freshness depends on Android foreground-service and battery rules.
-- Plugins run in a restricted in-process Python sandbox (AST/runtime allowlists), not OS-process isolation. **Reviewed** means listed in the Aetherion Hub and reviewed by Aetherion maintainers; it is not a security audit.
-
-Contact: <animesh_varma@protonmail.com>
-
-Aetherion is an independent project, not affiliated with or endorsed by Meta Platforms, Inc. or Instagram.
+- Plugins run in a restricted in-process Python sandbox (AST/runtime allowlists), not OS-process isolation.

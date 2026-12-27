@@ -25,7 +25,7 @@
       "manifest": "plugins/euterpe/manifest.json",
       "readme": "plugins/euterpe/README.md",
       "bundle": "plugins/euterpe/euterpe.py",
-      "hash": "087846f55ec7f7c6b007c0b9f6679b68f3389c803347424fd2ed9a4f01b85261"
+      "hash": "de2bd662b54f8704ca58df6ecb7d0efc0eb4e9b2148910eb923f6e1d15dbcd02"
     }
   ]
 }

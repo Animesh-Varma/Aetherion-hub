@@ -1,4 +1,4 @@
-"""Aetherion plugin: share your current or latest track as an Instagram Note.
+"""Aetherion plugin: share your current or latest track as a Note.
 
 When the device exposes a playing media session, Euterpe uses that live now-playing track
 without network polling. Otherwise it falls back to the public community Last.fm RSS feed
@@ -28,7 +28,7 @@ from aetherion.ui import (
 
 PLUGIN_ID = "euterpe"
 PLUGIN_TITLE = "Euterpe"
-PLUGIN_DESCRIPTION = "Show your current or latest track as an Instagram Note, with themes, normal colors and text + GIF idle fallbacks."
+PLUGIN_DESCRIPTION = "Show your current or latest track as a Note, with themes, normal colors and text + GIF idle fallbacks."
 PLUGIN_VERSION = "0.0.1"
 PLUGIN_AUTHOR = "Animesh Varma"
 PLUGIN_ACTION_LABEL = "Update note"
@@ -92,6 +92,7 @@ _LAST_AUTO_SIGNATURE: Optional[str] = None
 _LAST_AUTO_AT: float = 0.0
 _LAST_LOCAL_TRACK: Optional[tuple] = None
 LAST_LISTENED_MEMORY_KEY = "last_listened_at_ms"
+DEFAULT_IDLE_TEXT = "Not listening to anything right now\nLast listened at {last_listened_at}"
 POLL_MINUTES_OPTIONS = ["1 min", "5 min", "10 min", "15 min", "30 min", "60 min"]
 MONTH_ABBREVIATIONS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
 POLL_MINUTES_DEFAULT = "5 min"
@@ -172,12 +173,12 @@ def build_ui() -> UIBuilder:
             ),
             "idle_text": StringField(
                 label="Idle text",
-                default="Not listening to anything right now",
-                description="Shown when nothing is playing. Template variables: {last_listened_hm} (hours + minutes, e.g. '2 hours 15 mins'; " +
+                default=DEFAULT_IDLE_TEXT,
+                description="Shown when nothing is playing. Default is two lines: 'Not listening to anything right now' then " +
+                "'Last listened at {last_listened_at}'. Template variables: {last_listened_hm} (hours + minutes, e.g. '2 hours 15 mins'; " +
                 "under 1 hour '45 mins'), {last_listened_mins} (total whole minutes, e.g. '135 mins'), " +
                 "{last_listened_at} (12-hour local time, e.g. '3 dec 4:54 AM'), {last_listened_at_24} " +
                 "(24-hour local time, e.g. '3 dec 16:54'). Unknown/no recorded timestamp -> 'never'. " +
-                "Example: 'Not listening to anything right now' + 'Last listened at {last_listened_at}'. " +
                 "Newlines are preserved. Used by Text, Text + GIF, Text + theme and Text + GIF + theme idle modes.",
                 persistent=True,
                 multiline=True,
@@ -651,7 +652,7 @@ def run(
                         # idle note instead of failing.
                         gif = None
                         if not text:
-                            text = "Not listening to anything right now"
+                            text = _format_idle_text(DEFAULT_IDLE_TEXT, last_listened_at_ms, now_ms)
                     else:
                         raise ValueError("Pick an idle GIF or change the idle mode.")
             if not text and gif is None:

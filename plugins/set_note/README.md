@@ -2,7 +2,7 @@
 
 **Plugin ID:** `set_note` · **Version:** `0.0.1` · **Publisher:** Animesh Varma
 
-Compose and share an Instagram Note with multi-line text, music, location, a GIF, an animated theme or normal color, audience and comments options.
+Compose and share a Note with multi-line text, music, location, a GIF, an animated theme or normal color, audience and comments options.
 
 ## Setup
 
@@ -26,8 +26,4 @@ Open **Plugins → Installed → Set Note → Settings**:
 
 - Sharing a note replaces your current Note; the host asks for confirmation before the write.
 - Per-note pickers are one-shot; pick them again for each note.
-- Plugins run in a restricted in-process Python sandbox (AST/runtime allowlists), not OS-process isolation. **Reviewed** means listed in the Aetherion Hub and reviewed by Aetherion maintainers; it is not a security audit.
-
-Contact: <animesh_varma@protonmail.com>
-
-Aetherion is an independent project, not affiliated with or endorsed by Meta Platforms, Inc. or Instagram.
+- Plugins run in a restricted in-process Python sandbox (AST/runtime allowlists), not OS-process isolation.
