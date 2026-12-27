@@ -2,27 +2,29 @@
 
 # Aetherion Hub
 
-Plugins, manifests and READMEs for [Aetherion](https://github.com/Animesh-Varma/Aetherion-app).
+The plugin listing for [Aetherion](https://github.com/Animesh-Varma/Aetherion-app): manifests, bundles, READMEs and logos, plus a static storefront.
 
 **Also see:** [Aetherion app](https://github.com/Animesh-Varma/Aetherion-app) · [Aetherion SDK](https://github.com/Animesh-Varma/Aetherion-SDK) · [SDK availability](https://animesh-varma.github.io/Aetherion-SDK/) · [Hub storefront](https://animesh-varma.github.io/Aetherion-hub/)
 
-> **Status:** public v0.0.1 preview. The Hub is a curated public registry for Aetherion plugins, licensed **GPL-3.0-or-later**.
+Contact: <animesh_varma@protonmail.com>
+
+> **Status:** public v0.0.1 preview. The Hub is a curated public listing for Aetherion plugins, licensed **GPL-3.0-or-later**.
 >
 > **2FA:** accounts with two-factor authentication are not currently supported by the Aetherion app.
 
 ## What the Hub is
 
-The Hub is the authoritative listing for plugins available to the Aetherion Android app:
+The Hub is where the Aetherion Android app looks for available plugins. Each plugin lives in its own folder:
 
 - `plugins/index.json` — schema-1 index of listed plugins and their paths.
 - `plugins/<id>/manifest.json` — plugin metadata, publisher, version, bundle hash, requested scopes and optional `logo`.
-- `plugins/<id>/README.md` — user/developer README shown in the app and on the storefront.
+- `plugins/<id>/README.md` — the plugin's page, shown in the app and on the storefront.
 - `plugins/<id>/<id>.py` — the plugin bundle, pinned by SHA-256.
 - `plugins/<id>/logo.svg` — optional local logo referenced by `manifest.json`.
 
-The storefront (`index.html`, `assets/`) is a static, dependency-free site (no CDN, fonts or analytics) that reads `plugins/index.json`, manifests, READMEs and optional logos directly from this repository. It cannot install plugins. The storefront provides a search box and result count only; there is no plugin filter or sort control.
+The storefront (`index.html`, `assets/`) is a small static site with no CDN, web fonts or analytics. It reads the index, manifests, READMEs and logos straight from this repo. It's for browsing only — it can't install plugins, and it provides a search box and result count only (no filter or sort control).
 
-The app's Hub metadata sync fetches only `plugins/index.json`, manifests, READMEs and optional logos; it never downloads `.py` bundles. A bundle is downloaded only when you open a plugin page in Aetherion, review it and tap **Install**; the app's consent prompt is shown and the SHA-256 must match the manifest before the bundle is loaded.
+When Aetherion syncs Hub metadata it only fetches `index.json`, manifests, READMEs and logos; it never downloads `.py` bundles. A bundle is downloaded only after you open a plugin page in the app, read it and tap **Install**. The consent prompt shows the requested permissions, and the SHA-256 has to match the manifest before the bundle is loaded.
 
 ## Registry and manifest schema
 
@@ -64,14 +66,14 @@ Invariants:
 
 ## What "Reviewed" means
 
-**Reviewed** means the plugin is listed in the Hub and reviewed by Aetherion maintainers. It is a curation label, not a security audit or guarantee; plugins run in the app's restricted in-process Python sandbox (AST/runtime allowlists, not OS-process isolation). **Included** is reserved for app-owned plugins, and **Unlisted** local plugins have no Hub manifest.
+**Reviewed** means the plugin is listed in the Hub and looked over by Aetherion's maintainer. It's a curation label, not a security audit or guarantee — plugins run in the app's restricted in-process Python sandbox (AST/runtime allowlists, not OS-process isolation). **Included** is reserved for app-owned plugins, and **Unlisted** local plugins have no Hub manifest.
 
 ## Report or submit a plugin
 
 - **[Report a plugin](https://forms.gle/ciwifu6R62FmUgBB7):** opens the Hub report form in a new tab.
-- **[Submit a plugin](https://forms.gle/kAtqbz25WWVU88Vt9):** opens the Hub submission form in a new tab. Submissions must be your own work or GPL-3.0-or-later compatible and contain no secrets, credentials or private data.
+- **[Submit a plugin](https://forms.gle/kAtqbz25WWVU88Vt9):** opens the Hub submission form in a new tab. Submissions must be your own work or GPL-3.0-or-later compatible, and contain no secrets, credentials or private data.
 
-The storefront links directly to these Google Forms.
+The storefront links straight to these Google Forms.
 
 ## Repository layout
 
@@ -90,11 +92,11 @@ Aetherion-hub/
 
 ## Contributing
 
-1. Update the bundle, manifest, README and index entry together and keep hashes identical.
-2. Request only the scopes the plugin actually uses; keep plugins local-first.
-3. Submit changes by pull request with a Developer Certificate of Origin sign-off (`Signed-off-by:`).
+1. Update the bundle, manifest, README and index entry together and keep the hashes identical.
+2. Ask only for the scopes the plugin actually uses; keep plugins local-first.
+3. Send changes as a pull request with a Developer Certificate of Origin sign-off (`Signed-off-by:`).
 4. Contributions are accepted **inbound=outbound** under GPL-3.0-or-later; no CLA is required.
-5. Do not include credentials, secrets, private data or third-party assets without compatible terms.
+5. Don't include credentials, secrets, private data or third-party assets without compatible terms.
 
 Review is manual and best-effort.
 
