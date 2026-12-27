@@ -64,10 +64,10 @@ Invariants:
 
 ## Report or submit a plugin
 
-- **[Report a plugin](https://animesh-varma.github.io/Aetherion-hub/#/report):** structured form that opens your email app with a pre-filled message to [animesh_varma@protonmail.com](mailto:animesh_varma@protonmail.com). Nothing is sent from the web page; review and send the email yourself, or email directly.
-- **[Submit a plugin](https://animesh-varma.github.io/Aetherion-hub/#/submit):** structured proposal form that likewise opens your email app with the details pre-filled. Submissions must be your own work or GPL-3.0-or-later compatible and contain no secrets, credentials or private data.
+- **[Report a plugin](https://forms.gle/ciwifu6R62FmUgBB7):** opens the Hub report form in a new tab.
+- **[Submit a plugin](https://forms.gle/kAtqbz25WWVU88Vt9):** opens the Hub submission form in a new tab. Submissions must be your own work or GPL-3.0-or-later compatible and contain no secrets, credentials or private data.
 
-The storefront forms do not use a backend or third-party form service; delivery happens only from your email app and cannot be confirmed from the page.
+The storefront links directly to these Google Forms.
 
 ## Repository layout
 
