@@ -20,7 +20,7 @@
     'media.read': 'See now playing'
   };
 
-  var state = { plugins: [], query: '', filter: 'all', error: null };
+  var state = { plugins: [], query: '', error: null };
 
   function esc(value) {
     return window.AetherionMarkdown.escapeHtml(value);
@@ -84,25 +84,19 @@
     return '<span class="monogram' + (large ? ' monogram-large' : '') + '" aria-hidden="true">' + esc(initial) + '</span>';
   }
 
-  function matchesFilter(plugin) {
+  function matchesQuery(plugin) {
     var m = plugin.manifest;
     var q = state.query.trim().toLowerCase();
-    if (q) {
-      var hay = [m.title, m.publisher, m.description, m.id, m.module]
-        .concat((m.permissions && m.permissions.network_domains) || [])
-        .concat((m.permissions && m.permissions.actions) || [])
-        .join(' ').toLowerCase();
-      if (hay.indexOf(q) === -1) return false;
-    }
-    var perms = m.permissions || {};
-    if (state.filter === 'background') return !!perms.background_work;
-    if (state.filter === 'network') return ((perms.network_domains || []).length > 0);
-    if (state.filter === 'no-network') return ((perms.network_domains || []).length === 0);
-    return true;
+    if (!q) return true;
+    var hay = [m.title, m.publisher, m.description, m.id, m.module]
+      .concat((m.permissions && m.permissions.network_domains) || [])
+      .concat((m.permissions && m.permissions.actions) || [])
+      .join(' ').toLowerCase();
+    return hay.indexOf(q) !== -1;
   }
 
-  function filtered() {
-    return state.plugins.filter(matchesFilter);
+  function visiblePlugins() {
+    return state.plugins.filter(matchesQuery);
   }
 
   function pluginCard(plugin) {
@@ -123,14 +117,14 @@
   }
 
   function renderList() {
-    var list = filtered();
+    var list = visiblePlugins();
     var grid = document.getElementById('plugin-grid');
     var count = document.getElementById('result-count');
     if (!grid) return;
     if (count) count.textContent = list.length + ' of ' + state.plugins.length + ' plugins';
     if (!list.length) {
       grid.className = 'plugin-grid is-empty';
-      grid.innerHTML = '<div class="empty-state"><h3>No matching plugins</h3><p>Try a different search or filter.</p></div>';
+      grid.innerHTML = '<div class="empty-state"><h3>No matching plugins</h3><p>Try a different search.</p></div>';
       return;
     }
     grid.className = 'plugin-grid';
@@ -162,30 +156,15 @@
           '<label class="search-wrap"><span class="sr-only">Search plugins</span>' +
             '<input id="search-input" type="search" placeholder="Search plugins, scopes, publishers…" autocomplete="off" value="' + esc(state.query) + '">' +
           '</label>' +
-          '<label class="filter-wrap"><span class="sr-only">Filter plugins</span>' +
-            '<select id="scope-filter">' +
-              '<option value="all">All plugins</option>' +
-              '<option value="background">Background sync</option>' +
-              '<option value="network">Network access</option>' +
-              '<option value="no-network">No network host</option>' +
-            '</select></label>' +
           '<span class="result-count" id="result-count" aria-live="polite"></span>' +
         '</div>' +
         '<div class="plugin-grid" id="plugin-grid"></div>' +
       '</section>';
 
     var search = document.getElementById('search-input');
-    var filter = document.getElementById('scope-filter');
-    if (filter) filter.value = state.filter;
     if (search) {
       search.addEventListener('input', function () {
         state.query = search.value;
-        renderList();
-      });
-    }
-    if (filter) {
-      filter.addEventListener('change', function () {
-        state.filter = filter.value;
         renderList();
       });
     }

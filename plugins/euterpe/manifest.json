@@ -4,20 +4,21 @@
   "title": "Euterpe",
   "version": "0.0.1",
   "publisher": "Animesh Varma",
-  "description": "Show your current or latest track as a Note, with themes, normal colors and text + GIF idle fallbacks.",
+  "description": "Show your current or latest track as a Note, with optional matched music, themes, normal colors and text + GIF idle fallbacks.",
   "source": "hub",
   "hub_reviewed": true,
   "action_label": "Update note",
   "confirm_run": true,
   "confirm_title": "Update your note?",
   "confirm_message": "This replaces your current note with your current track or idle note.",
-  "hash": "de2bd662b54f8704ca58df6ecb7d0efc0eb4e9b2148910eb923f6e1d15dbcd02",
+  "hash": "dd94deb03909426f18a0efaac539ba721a0d1f7f7666073c7b1e95835913b486",
   "bundle": "plugins/euterpe/euterpe.py",
   "background_sync_seconds": 300,
   "permissions": {
     "actions": [
       "media.read",
-      "notes.create"
+      "notes.create",
+      "notes.read"
     ],
     "network_domains": [
       "lfm.xiffy.nl"

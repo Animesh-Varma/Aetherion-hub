@@ -5,6 +5,8 @@ Plugins, manifests and READMEs for [Aetherion](https://github.com/Animesh-Varma/
 **Also see:** [Aetherion app](https://github.com/Animesh-Varma/Aetherion-app) · [Aetherion SDK](https://github.com/Animesh-Varma/Aetherion-SDK) · [SDK availability](https://animesh-varma.github.io/Aetherion-SDK/) · [Hub storefront](https://animesh-varma.github.io/Aetherion-hub/)
 
 > **Status:** public v0.0.1 preview. The Hub is a curated public registry for Aetherion plugins, licensed **GPL-3.0-or-later**.
+>
+> **2FA:** accounts with two-factor authentication are not currently supported by the Aetherion app.
 
 ## What the Hub is
 
@@ -16,7 +18,7 @@ The Hub is the authoritative listing for plugins available to the Aetherion Andr
 - `plugins/<id>/<id>.py` — the plugin bundle, pinned by SHA-256.
 - `plugins/<id>/logo.svg` — optional local logo referenced by `manifest.json`.
 
-The storefront (`index.html`, `assets/`) is a static, dependency-free site (no CDN, fonts or analytics) that reads `plugins/index.json`, manifests, READMEs and optional logos directly from this repository. It cannot install plugins.
+The storefront (`index.html`, `assets/`) is a static, dependency-free site (no CDN, fonts or analytics) that reads `plugins/index.json`, manifests, READMEs and optional logos directly from this repository. It cannot install plugins. The storefront provides a search box and result count only; there is no plugin filter or sort control.
 
 The app's Hub metadata sync fetches only `plugins/index.json`, manifests, READMEs and optional logos; it never downloads `.py` bundles. A bundle is downloaded only when you open a plugin page in Aetherion, review it and tap **Install**; the app's consent prompt is shown and the SHA-256 must match the manifest before the bundle is loaded.
 

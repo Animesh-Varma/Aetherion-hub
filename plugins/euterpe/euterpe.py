@@ -33,7 +33,7 @@ PLUGIN_VERSION = "0.0.1"
 PLUGIN_AUTHOR = "Animesh Varma"
 PLUGIN_ACTION_LABEL = "Update note"
 PLUGIN_PERMISSIONS = {
-    "actions": ["media.read", "notes.create"],
+    "actions": ["media.read", "notes.create", "notes.read"],
     "network_domains": ["lfm.xiffy.nl"],
     "storage": True,
     "secrets": [],
@@ -141,6 +141,14 @@ def build_ui() -> UIBuilder:
                 "or the latest scrobbled Last.fm track when the device is not playing. Newlines are preserved.",
                 persistent=True,
                 multiline=True,
+            ),
+            "attach_music": BoolField(
+                label="Attach matching music",
+                default=True,
+                description="When a track is found, search the music catalog by title/artist and attach " +
+                "the closest match to the Note. Matching is approximate and may attach an unintended or " +
+                "close match; turn this off to keep the Note text only. Idle notes never attach music.",
+                persistent=True,
             ),
             "poll_minutes": DropdownField(
                 label="Last.fm fallback polling interval",
@@ -512,6 +520,7 @@ def run(
         auto_sync = bool(options.get("_auto_sync", False))
         idle_check = bool(options.get("_idle_check", False))
         allow_lastfm_fallback = bool(options.get("lastfm_fallback", True))
+        attach_music = bool(options.get("attach_music", True))
         selected_apps = _selected_apps(options.get("music_apps"))
         now_ms = int(time.time() * 1000)
         last_listened_at_ms = _load_last_listened(sdk)
@@ -701,6 +710,7 @@ def run(
             "track": track,
             "text": text,
             "style_or_color": style,
+            "attach_music": attach_music if track is not None else False,
             "gif": gif,
             "visibility": visibility,
             "comments_enabled": comments_enabled,
@@ -727,6 +737,25 @@ def run(
                 "playing": track is not None,
             }
 
+        music: Optional[Dict[str, Any]] = None
+        if track is not None and attach_music:
+            logger("Looking for matching music…")
+            try:
+                music_response = sdk.notes.find_music(
+                    title=str(track.get("title") or ""),
+                    artist=str(track.get("artist") or ""),
+                    album=str(track.get("album") or "").strip() or None,
+                )
+            except Exception:
+                music_response = None
+            if isinstance(music_response, dict) and music_response.get("status") == "SUCCESS":
+                data = music_response.get("data") if isinstance(music_response.get("data"), dict) else {}
+                music = _clean_music(data.get("music"))
+            if music is not None:
+                logger("Attaching matched music.")
+            else:
+                logger("No music match found; posting the note without music.")
+
         if track is not None:
             color = style if style is not None else "default"
         else:
@@ -736,7 +765,7 @@ def run(
         response = sdk.notes.create(
             text=text,
             color=color,
-            music=None,
+            music=music,
             gif=gif,
             visibility=visibility,
             comments_enabled=comments_enabled,
@@ -759,7 +788,7 @@ def run(
             "status": status,
             "response": response,
             "message": "Note updated.",
-            "has_music": False,
+            "has_music": music is not None,
             "has_gif": gif is not None,
             "playing": track is not None,
         }
