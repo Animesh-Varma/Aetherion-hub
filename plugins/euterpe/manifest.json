@@ -4,6 +4,7 @@
   "title": "Euterpe",
   "version": "0.0.1",
   "publisher": "Animesh Varma",
+  "developer_email": "animesh_varma@protonmail.com",
   "description": "Show your current or latest track as a Note, with optional matched music, themes, normal colors and text + GIF idle fallbacks.",
   "source": "hub",
   "hub_reviewed": true,

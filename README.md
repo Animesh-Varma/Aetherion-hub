@@ -44,6 +44,7 @@ When Aetherion syncs Hub metadata it only fetches `index.json`, manifests, READM
 |---|---|
 | `id`, `module`, `title`, `version` | Stable plugin ID; `custom.<id>` module; display title; must match the index version. |
 | `publisher` | Display name and unique publisher ID. |
+| `developer_email` | Optional but recommended contact email shown on the storefront plugin page and in the app (mailto contact). |
 | `description`, `action_label` | Short description; primary in-app action label. |
 | `confirm_run`, `confirm_title`, `confirm_message` | Optional confirmation dialog before the plugin runs. |
 | `source`, `hub_reviewed` | Must be `"hub"` and `true` for listed Hub plugins. |
@@ -71,7 +72,7 @@ Invariants:
 ## Report or submit a plugin
 
 - **[Report a plugin](https://forms.gle/ciwifu6R62FmUgBB7):** opens the Hub report form in a new tab.
-- **[Submit a plugin](https://forms.gle/kAtqbz25WWVU88Vt9):** opens the Hub submission form in a new tab. Submissions must be your own work or GPL-3.0-or-later compatible, and contain no secrets, credentials or private data.
+- **[Submit a plugin](https://forms.gle/kAtqbz25WWVU88Vt9):** opens the Hub submission form in a new tab. Submissions must be your own work or GPL-3.0-or-later compatible, and contain no secrets, credentials or private data. Include an optional but recommended `developer_email` in the manifest so users can reach the plugin developer.
 
 The storefront links straight to these Google Forms.
 

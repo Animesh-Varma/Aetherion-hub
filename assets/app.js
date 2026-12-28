@@ -30,6 +30,19 @@
     return ACTION_LABELS[String(action).toLowerCase()] || String(action);
   }
 
+  function safeDeveloperEmail(manifest) {
+    if (!manifest || typeof manifest.developer_email !== 'string') return '';
+    var email = manifest.developer_email.trim();
+    if (email.length > 254) return '';
+    return /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email) ? email : '';
+  }
+
+  function developerContactHtml(manifest) {
+    var email = safeDeveloperEmail(manifest);
+    if (!email) return '';
+    return '<dt>Developer contact</dt><dd><a href="mailto:' + esc(email) + '">' + esc(email) + '</a></dd>';
+  }
+
   function safeLogo(manifest) {
     if (!manifest || typeof manifest.logo !== 'string') return '';
     if (!/^plugins\/[A-Za-z0-9_-]+\/logo\.svg$/.test(manifest.logo)) return '';
@@ -233,6 +246,7 @@
               '<dt>Module</dt><dd><code>' + esc(m.module) + '</code></dd>' +
               '<dt>Version</dt><dd><code>' + esc(m.version) + '</code></dd>' +
               '<dt>Publisher</dt><dd>' + esc(m.publisher || 'Unknown') + '</dd>' +
+              developerContactHtml(m) +
               '<dt>Bundle SHA-256</dt><dd><code class="hash">' + esc(m.hash) + '</code></dd>' +
               (m.background_sync_seconds > 0 ? '<dt>Background base</dt><dd>' + esc(m.background_sync_seconds) + 's (opt-in in app)</dd>' : '') +
             '</dl>' +
@@ -255,7 +269,7 @@
               formLink('Report a plugin', REPORT_URL, false) +
               formLink('Submit a plugin', SUBMIT_URL, false) +
             '</div>' +
-            '<p class="fine-print">Report a problem with this listing, or submit a new plugin for review. Each button opens its form in a new tab.</p>' +
+            '<p class="fine-print">Report a problem with this listing, or submit a new plugin for review. Each button opens its form in a new tab. Developer contact email is optional but recommended.</p>' +
           '</section>' +
         '</aside>' +
       '</div>';

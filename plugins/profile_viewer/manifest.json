@@ -4,6 +4,7 @@
   "title": "Profile Viewer",
   "version": "0.0.1",
   "publisher": "Animesh Varma",
+  "developer_email": "animesh_varma@protonmail.com",
   "description": "Open any profile you can view, including private mutuals.",
   "source": "hub",
   "hub_reviewed": true,

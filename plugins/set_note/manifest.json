@@ -4,6 +4,7 @@
   "title": "Set Note",
   "version": "0.0.1",
   "publisher": "Animesh Varma",
+  "developer_email": "animesh_varma@protonmail.com",
   "description": "Share a note with text, music, location, GIF, themes or colors, and audience options.",
   "source": "hub",
   "hub_reviewed": true,
