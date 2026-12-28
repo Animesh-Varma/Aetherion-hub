@@ -91,6 +91,7 @@ _AUTO_REFRESH_SECONDS = 6 * 60 * 60
 _LAST_AUTO_SIGNATURE: Optional[str] = None
 _LAST_AUTO_AT: float = 0.0
 _LAST_LOCAL_TRACK: Optional[tuple] = None
+_LOCAL_PLAYBACK_OBSERVED: bool = False
 LAST_LISTENED_MEMORY_KEY = "last_listened_at_ms"
 DEFAULT_IDLE_TEXT = "Not listening to anything right now\nLast listened at {last_listened_at}"
 POLL_MINUTES_OPTIONS = ["1 min", "5 min", "10 min", "15 min", "30 min", "60 min"]
@@ -505,6 +506,15 @@ def _normalize_track_part(raw: Any) -> str:
     return " ".join(str(raw or "").lower().replace("’", "'").split())
 
 
+def _track_log_label(track: Dict[str, Any]) -> str:
+    """Short single-line track label for local plugin logs (no usernames or IDs)."""
+    title = " ".join(str(track.get("title") or "").split())[:120]
+    artist = " ".join(str(track.get("artist") or "").split())[:120]
+    if title and artist:
+        return f"{title} — {artist}"
+    return title or artist or "Unknown track"
+
+
 def run(
     sdk: Any,
     options: Dict[str, Any],
@@ -513,6 +523,8 @@ def run(
     options = options or {}
     logger = PluginLogger(sdk, log)
     try:
+        global _LAST_LOCAL_TRACK, _LAST_AUTO_SIGNATURE, _LAST_AUTO_AT
+        global _LOCAL_PLAYBACK_OBSERVED
         username = str(options.get("username") or "").strip()
         style = _style_payload(options)
         visibility = _visibility(options)
@@ -562,6 +574,7 @@ def run(
                     }
                     source = "device"
                     media_status_known = True
+                    _LOCAL_PLAYBACK_OBSERVED = True
                 elif selected_apps:
                     logger("Ignoring local media from an unselected app.")
                 else:
@@ -609,12 +622,15 @@ def run(
                 track["source"] = "lastfm"
 
         if track is not None:
+            label = _track_log_label(track)
             if source == "device":
-                logger("Using selected music app now-playing.")
+                package = str(track.get("package_name") or "").strip()
+                suffix = f" [{package}]" if package else ""
+                logger(f"Using selected music app now-playing: {label}{suffix}.")
             elif track.get("now_playing"):
-                logger("Using Last.fm now-playing.")
+                logger(f"Using Last.fm now-playing: {label}.")
             else:
-                logger("Using Last.fm recent-scrobbles fallback.")
+                logger(f"Using Last.fm recent-scrobbles fallback: {label}.")
         elif media_status_known:
             logger("Nothing is playing on this device; using the idle note.")
         else:
@@ -668,7 +684,29 @@ def run(
                 raise ValueError("Add idle text or pick an idle GIF.")
             color_intent = style if style is not None else ("gif" if gif is not None else "default")
 
-        global _LAST_LOCAL_TRACK
+        # Avoid replacing an existing note with an idle note when no selected-app playback has
+        # actually been observed (for example after a process restart or cold auto-sync tick).
+        # The host's explicit two-minute idle check and manual runs are still honored.
+        if (
+            auto_sync
+            and track is None
+            and bool(selected_apps)
+            and not idle_check
+            and not _LOCAL_PLAYBACK_OBSERVED
+            and _LAST_AUTO_SIGNATURE is None
+        ):
+            logger("No playback observed yet; skipping idle note update.")
+            return {
+                "ok": True,
+                "action": "notes.create",
+                "status": "SUCCESS",
+                "message": "Skipped idle update until playback is seen.",
+                "skipped": True,
+                "has_music": False,
+                "has_gif": False,
+                "playing": False,
+            }
+
         if source == "device" and track is not None:
             _LAST_LOCAL_TRACK = (
                 _normalize_track_part(track.get("title", "")),
@@ -703,12 +741,20 @@ def run(
         elif host_last_played_at_ms is not None:
             _save_last_listened(sdk, last_listened_at_ms)
 
+        if track is not None:
+            signature_text = text
+        else:
+            # Relative idle templates ({last_listened_hm}/{last_listened_mins}) must not trigger
+            # a new note write on every poll; refresh is bounded by the 6-hour auto refresh.
+            raw_idle_template = str(options.get("idle_text") or "")
+            signature_text = f"idle|{mode}|{raw_idle_template}|{int(last_listened_at_ms or 0)}"
+
         signature_payload = {
             "username": username,
             "selected_apps": selected_apps,
             "source": source,
             "track": track,
-            "text": text,
+            "text": signature_text,
             "style_or_color": style,
             "attach_music": attach_music if track is not None else False,
             "gif": gif,
@@ -719,7 +765,6 @@ def run(
         signature = hashlib.sha256(
             json.dumps(signature_payload, sort_keys=True, default=str).encode("utf-8")
         ).hexdigest()
-        global _LAST_AUTO_SIGNATURE, _LAST_AUTO_AT
         if (
             auto_sync
             and signature == _LAST_AUTO_SIGNATURE
@@ -781,6 +826,8 @@ def run(
         if auto_sync:
             _LAST_AUTO_SIGNATURE = signature
             _LAST_AUTO_AT = time.time()
+        if track is None:
+            _LOCAL_PLAYBACK_OBSERVED = False
         logger("Note updated.")
         return {
             "ok": True,
