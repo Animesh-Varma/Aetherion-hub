@@ -53,7 +53,7 @@ When Aetherion syncs Hub metadata it only fetches `index.json`, manifests, READM
 | `hash`, `bundle` | SHA-256 of bundle bytes; path `plugins/<id>/<id>.py`. |
 | `logo` | Optional local logo path `plugins/<id>/logo.svg` (folder must match plugin ID; no remote URLs). |
 | `background_sync_seconds` | Base interval for declared background plugins; `0` means no automatic runs. |
-| `permissions.actions` | Host actions the plugin may call (for example `profile.read`, `media.read`). |
+| `permissions.actions` | Host actions the plugin may call (for example `notes.read`, `notes.create`, `profile.read`, `media.read`). |
 | `permissions.network_domains` | Exact HTTPS hostnames the plugin may reach. |
 | `permissions.storage` | Whether the plugin may persist local settings. |
 | `permissions.secrets` | Field names stored as Keystore-backed secrets. |
