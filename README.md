@@ -2,7 +2,7 @@
 
 # AETHERION HUB
 
-**The plugin listing and storefront for Aetherion, an independent local-first Android client for Instagram.**
+**The plugin listing and storefront for Aetherion, an open-source, local-first Instagram client for Android.**
 
 ![Version](https://img.shields.io/badge/Version-v0.0.1%20Preview-blue?style=flat-square)
 ![License: GPL v3](https://img.shields.io/badge/License-GPLv3-green.svg?style=flat-square)
@@ -33,6 +33,8 @@ The Hub is where the Aetherion Android app looks for available plugins. Each plu
 The storefront (`index.html`, `assets/`) is a small static site with no CDN, web fonts or analytics. It reads the index, manifests, READMEs and logos straight from this repo. It's for browsing only — it can't install plugins, and it provides a search box and result count only (no filter or sort control).
 
 When Aetherion syncs Hub metadata it only fetches `index.json`, manifests, READMEs and logos; it never downloads `.py` bundles. A bundle is downloaded only after you open a plugin page in the app, read it and tap **Install**. The consent prompt shows the requested permissions, and the SHA-256 has to match the manifest before the bundle is loaded.
+
+---
 
 ## Registry and manifest schema
 
@@ -73,9 +75,13 @@ Invariants:
 - Version, hash, manifest, README, logo (if any) and index entry are updated together; bump the version when a bundle changes.
 - **Signature and allowlist verification are not implemented yet.** Hash binding detects byte changes; it does not prove authorship.
 
+---
+
 ## What "Reviewed" means
 
-**Reviewed** means the plugin is listed in the Hub and looked over by Aetherion's maintainer. It's a curation label, not a security audit or guarantee — plugins run in the app's restricted in-process Python sandbox (AST/runtime allowlists, not OS-process isolation). **Included** is reserved for app-owned plugins, and **Unlisted** local plugins have no Hub manifest.
+**Reviewed** means the plugin is listed in the Hub and looked over by Aetherion's maintainer. It's a curation label, not a security audit or guarantee — plugins run in the app's restricted in-process Python sandbox (AST/runtime allowlists, not OS-process isolation). **Included** is reserved for app-owned plugins; locally added plugins have no Hub manifest and are marked **Unofficial** in the app (shown as **Unlisted** in the storefront).
+
+---
 
 ## Report or submit a plugin
 
@@ -83,6 +89,8 @@ Invariants:
 - **[Submit a plugin](https://forms.gle/kAtqbz25WWVU88Vt9):** opens the Hub submission form in a new tab. Submissions must be your own work or GPL-3.0-or-later compatible, and contain no secrets, credentials or private data. Include an optional but recommended `developer_email` in the manifest so users can reach the plugin developer.
 
 The storefront links straight to these Google Forms.
+
+---
 
 ## Repository layout
 
@@ -99,6 +107,8 @@ Aetherion-hub/
 └─ LICENSE
 ```
 
+---
+
 ## Contributing
 
 1. Update the bundle, manifest, README and index entry together and keep the hashes identical.
@@ -108,10 +118,6 @@ Aetherion-hub/
 5. Don't include credentials, secrets, private data or third-party assets without compatible terms.
 
 Review is manual and best-effort.
-
-## License
-
-Copyright (C) 2026 Animesh Varma. Licensed under the **GNU General Public License v3.0 or later (GPL-3.0-or-later)**; see `LICENSE`. Distributed without warranty.
 
 ---
 
