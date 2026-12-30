@@ -2,7 +2,7 @@
 
 **Plugin ID:** `euterpe` · **Version:** `0.0.1` · **Publisher:** Animesh Varma
 
-Share what you're listening to as your Note, with optional matched music, and switch to an idle Note when nothing is playing. Themes, colours, idle text with or without a GIF, and a best-effort Last.fm fallback are all included. Idle Notes never attach music.
+Share what you're listening to as your Instagram Note, with optional matched music, and switch to an idle Instagram Note when nothing is playing. Themes, colours, idle text with or without a GIF, and a best-effort Last.fm fallback are all included. Idle Notes never attach music.
 
 ## Setup
 

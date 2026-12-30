@@ -2,15 +2,17 @@
 
 # Aetherion Hub
 
-The plugin listing for [Aetherion](https://github.com/Animesh-Varma/Aetherion-app): manifests, bundles, READMEs and logos, plus a static storefront.
+**The plugin listing and storefront for Aetherion, an independent local-first Android client for Instagram Notes and profiles.**
 
-**Also see:** [Aetherion app](https://github.com/Animesh-Varma/Aetherion-app) · [Aetherion SDK](https://github.com/Animesh-Varma/Aetherion-SDK) · [SDK availability](https://animesh-varma.github.io/Aetherion-SDK/) · [SDK operations](https://animesh-varma.github.io/Aetherion-SDK/#cat-notes) · [Hub storefront](https://animesh-varma.github.io/Aetherion-hub/)
+[Aetherion](https://github.com/Animesh-Varma/Aetherion) · [Aetherion-app](https://github.com/Animesh-Varma/Aetherion-app) · [Aetherion-SDK](https://github.com/Animesh-Varma/Aetherion-SDK) · [Hub storefront](https://animesh-varma.github.io/Aetherion-hub/)
 
 Contact: <animesh_varma@protonmail.com>
 
 > **Status:** public v0.0.1 preview. The Hub is a curated public listing for Aetherion plugins, licensed **GPL-3.0-or-later**.
 >
 > **2FA:** accounts with two-factor authentication are not currently supported by the Aetherion app.
+>
+> Aetherion is an independent project, not affiliated with, authorized by, or endorsed by Meta Platforms, Inc. or Instagram. This is an unofficial client and plugin listing for personal use, provided as-is and at your own risk.
 
 ## What the Hub is
 
@@ -104,7 +106,3 @@ Review is manual and best-effort.
 ## License
 
 Copyright (C) 2026 Animesh Varma. Licensed under the **GNU General Public License v3.0 or later (GPL-3.0-or-later)**; see `LICENSE`. Distributed without warranty.
-
-## Disclaimer
-
-Aetherion is an independent project and is not affiliated with, authorized by or endorsed by Meta Platforms, Inc. or Instagram. Use test accounts and comply with applicable terms.

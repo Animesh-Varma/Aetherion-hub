@@ -2,7 +2,7 @@
 
 **Plugin ID:** `profile_viewer` · **Version:** `0.0.1` · **Publisher:** Animesh Varma
 
-Open a profile inside Aetherion. You get the avatar, bio, links, highlights and posts grid of any profile your signed-in account can see — including private accounts you follow mutually.
+Open an Instagram profile inside Aetherion. You get the avatar, bio, links, highlights and posts grid of any profile your signed-in account can see — including private accounts you follow mutually.
 
 ## Setup
 
