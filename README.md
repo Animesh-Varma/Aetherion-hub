@@ -1,18 +1,24 @@
 <img src="logo.svg" width="72" height="72" alt="Aetherion logo">
 
-# Aetherion Hub
+# AETHERION HUB
 
 **The plugin listing and storefront for Aetherion, an independent local-first Android client for Instagram.**
 
+![Version](https://img.shields.io/badge/Version-v0.0.1%20Preview-blue?style=flat-square)
+![License: GPL v3](https://img.shields.io/badge/License-GPLv3-green.svg?style=flat-square)
+
 [Aetherion](https://github.com/Animesh-Varma/Aetherion) · [Aetherion-app](https://github.com/Animesh-Varma/Aetherion-app) · [Aetherion-SDK](https://github.com/Animesh-Varma/Aetherion-SDK) · [Hub storefront](https://animesh-varma.github.io/Aetherion-hub/)
 
-Contact: <animesh_varma@protonmail.com>
+Aetherion Hub is where the Aetherion app looks for plugins, and where you can browse them in the browser. Each plugin lives in its own folder here, with a manifest, bundle, README and optional logo.
 
+> [!NOTE]
 > **Status:** public v0.0.1 preview. The Hub is a curated public listing for Aetherion plugins, licensed **GPL-3.0-or-later**.
 >
 > **2FA:** accounts with two-factor authentication are not currently supported by the Aetherion app.
 >
 > Aetherion is an independent project, not affiliated with, authorized by, or endorsed by Meta Platforms, Inc. or Instagram. This is an unofficial client and plugin listing for personal use, provided as-is and at your own risk.
+
+---
 
 ## What the Hub is
 
@@ -106,3 +112,13 @@ Review is manual and best-effort.
 ## License
 
 Copyright (C) 2026 Animesh Varma. Licensed under the **GNU General Public License v3.0 or later (GPL-3.0-or-later)**; see `LICENSE`. Distributed without warranty.
+
+---
+
+## Contact
+
+If you have questions, plugin ideas, or want to help:
+
+Email: `animesh_varma@protonmail.com`
+
+**Note:** I am a high school student building this project in my spare time. Running a plugin registry and reviewing submissions is an ongoing learning process, so there will be mistakes and rough edges. Contributors, pull requests, plugin ideas and general advice are always more than welcome!
