@@ -33,7 +33,7 @@ Background auto-sync is **experimental** and needs its own explicit opt-in in th
 ## Notes and limits
 
 - Notification access is required for local now-playing from selected apps.
-- `lfm.xiffy.nl` is a community feed, not an official Last.fm API. It may change or go offline, it lists scrobbled tracks after they finish, and it only shows live now-playing when your scrobbler sends now-playing updates. No API keys or bot-challenge bypasses are used.
+- `lfm.xiffy.nl` is a community feed, not an official Last.fm API. It may change or go offline, it lists scrobbled tracks after they finish, and it only shows live now-playing when your scrobbler sends now-playing updates. No API keys are stored.
 - Music matching is approximate and can attach the wrong song; turn **Attach music** off for text-only Notes. Idle Notes never attach music.
 - Background freshness depends on Android foreground-service and battery rules.
 - Plugins run in a restricted in-process Python sandbox (AST/runtime allowlists), not OS-process isolation.
