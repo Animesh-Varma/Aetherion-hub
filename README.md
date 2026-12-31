@@ -30,7 +30,7 @@ The Hub is where the Aetherion Android app looks for available plugins. Each plu
 - `plugins/<id>/<id>.py` — the plugin bundle, pinned by SHA-256.
 - `plugins/<id>/logo.svg` — optional local logo referenced by `manifest.json`.
 
-The storefront (`index.html`, `assets/`) is a small static site with no CDN, web fonts or analytics. It reads the index, manifests, READMEs and logos straight from this repo. It's for browsing only — it can't install plugins, and it provides a search box and result count only (no filter or sort control).
+The storefront (`index.html`, `assets/`) is a static site with no CDN, web fonts or analytics. It reads the index, manifests, READMEs and logos straight from this repo. It's for browsing only — it can't install plugins, and it provides a search box and result count only (no filter or sort control).
 
 When Aetherion syncs Hub metadata it only fetches `index.json`, manifests, READMEs and logos; it never downloads `.py` bundles. A bundle is downloaded only after you open a plugin page in the app, read it and tap **Install**. The consent prompt shows the requested permissions, and the SHA-256 has to match the manifest before the bundle is loaded.
 
@@ -79,16 +79,17 @@ Invariants:
 
 ## What "Reviewed" means
 
-**Reviewed** means the plugin is listed in the Hub and looked over by Aetherion's maintainer. It's a curation label, not a security audit or guarantee — plugins run in the app's restricted in-process Python sandbox (AST/runtime allowlists, not OS-process isolation). **Included** is reserved for app-owned plugins; locally added plugins have no Hub manifest and are marked **Unofficial** in the app (shown as **Unlisted** in the storefront).
+**Reviewed** means the plugin was looked over for safety before listing. It is not a guarantee and does not prevent mistakes or negligence by plugin authors or users — always check the permissions a plugin requests and do your own diligence. Plugins run in the app's restricted in-process Python sandbox (AST/runtime allowlists, not OS-process isolation). **Included** is reserved for app-owned plugins; locally added plugins have no Hub manifest and are marked **Unofficial** in the app (shown as **Unlisted** in the storefront).
 
 ---
 
 ## Report or submit a plugin
 
+- **[Open a pull request](https://github.com/Animesh-Varma/Aetherion-hub/pulls)** (preferred): follow the [PR template](https://github.com/Animesh-Varma/Aetherion-hub/blob/master/.github/PULL_REQUEST_TEMPLATE.md). Contributors are credited on the Aetherion Hub repository.
+- **[Submit a plugin](https://forms.gle/kAtqbz25WWVU88Vt9):** alternative Google Form if you can't open a pull request. Submissions must be your own work or GPL-3.0-or-later compatible, and contain no secrets, credentials or private data. Include an optional but recommended `developer_email` in the manifest so users can reach the plugin developer.
 - **[Report a plugin](https://forms.gle/ciwifu6R62FmUgBB7):** opens the Hub report form in a new tab.
-- **[Submit a plugin](https://forms.gle/kAtqbz25WWVU88Vt9):** opens the Hub submission form in a new tab. Submissions must be your own work or GPL-3.0-or-later compatible, and contain no secrets, credentials or private data. Include an optional but recommended `developer_email` in the manifest so users can reach the plugin developer.
 
-The storefront links straight to these Google Forms.
+The storefront links to these forms as well as the GitHub PR template.
 
 ---
 
@@ -113,7 +114,7 @@ Aetherion-hub/
 
 1. Update the bundle, manifest, README and index entry together and keep the hashes identical.
 2. Ask only for the scopes the plugin actually uses; keep plugins local-first.
-3. Send changes as a pull request with a Developer Certificate of Origin sign-off (`Signed-off-by:`).
+3. Send changes as a pull request (see the [PR template](https://github.com/Animesh-Varma/Aetherion-hub/blob/master/.github/PULL_REQUEST_TEMPLATE.md)) with a Developer Certificate of Origin sign-off (`Signed-off-by:`). Contributors are credited on the Hub repository; the submission form is an alternative when a pull request isn't possible.
 4. Contributions are accepted **inbound=outbound** under GPL-3.0-or-later; no CLA is required.
 5. Don't include credentials, secrets, private data or third-party assets without compatible terms.
 
@@ -123,8 +124,8 @@ Review is manual and best-effort.
 
 ## Contact
 
-If you have questions, plugin ideas, or want to help:
+Questions, ideas, or just want to say hi? I'd love to hear from you — whether it's a bug, a plugin idea, or just feedback:
 
 Email: `animesh_varma@protonmail.com`
 
-**Note:** I am a high school student building this project in my spare time. Running a plugin registry and reviewing submissions is an ongoing learning process, so there will be mistakes and rough edges. Contributors, pull requests, plugin ideas and general advice are always more than welcome!
+**Note:** I am a high school student building this project in my spare time. This is my first real attempt at a client and plugin ecosystem, so it's an ongoing learning process — there will be mistakes and rough edges. Contributors, pull requests, plugin ideas and general advice are always more than welcome!
