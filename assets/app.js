@@ -9,7 +9,7 @@
   var THEME_KEY = 'aetherion-hub-theme';
 
   var REPORT_URL = 'https://forms.gle/ciwifu6R62FmUgBB7';
-  var SUBMIT_URL = 'https://forms.gle/A3oLbeDGm8zVtbXK6';
+  var SUBMIT_URL = 'https://forms.gle/kAtqbz25WWVU88Vt9';
 
   var ACTION_LABELS = {
     'notes.read': 'Read notes',
