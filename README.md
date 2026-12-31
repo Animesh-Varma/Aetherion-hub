@@ -124,7 +124,7 @@ Review is manual and best-effort.
 
 ## Contact
 
-Questions, ideas, or just want to say hi? I'd love to hear from you — whether it's a bug, a plugin idea, or just feedback:
+Have something to say!
 
 Email: `animesh_varma@protonmail.com`
 
