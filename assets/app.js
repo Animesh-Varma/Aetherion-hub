@@ -3,14 +3,13 @@
   'use strict';
 
   var RAW_BASE = 'https://raw.githubusercontent.com/Animesh-Varma/Aetherion-hub/master/';
-  var REPO_URL = 'https://github.com/Animesh-Varma/Aetherion-hub';
+  var GATEWAY_URL = 'https://github.com/Animesh-Varma/Aetherion';
   var APP_URL = 'https://github.com/Animesh-Varma/Aetherion-app';
   var SDK_REPO_URL = 'https://github.com/Animesh-Varma/Aetherion-SDK';
-  var SDK_PAGE = 'https://animesh-varma.github.io/Aetherion-SDK/';
   var THEME_KEY = 'aetherion-hub-theme';
 
   var REPORT_URL = 'https://forms.gle/ciwifu6R62FmUgBB7';
-  var SUBMIT_URL = 'https://forms.gle/kAtqbz25WWVU88Vt9';
+  var SUBMIT_URL = 'https://forms.gle/A3oLbeDGm8zVtbXK6';
 
   var ACTION_LABELS = {
     'notes.read': 'Read notes',
@@ -155,13 +154,12 @@
       '<section class="hero">' +
         '<div class="eyebrow">Aetherion plugin registry</div>' +
         '<h1>Plugins for Aetherion</h1>' +
-        '<p class="lede">Browse plugins listed in the Aetherion Hub. Read the README, check the requested scopes, then install from inside the Aetherion app — the storefront cannot install plugins directly.</p>' +
+        '<p class="lede">Find plugins listed in the Aetherion Hub. Read the README, check the requested scopes, then install from inside the Aetherion app — the storefront cannot install plugins directly.</p>' +
         '<div class="hero-actions">' +
-          '<a class="button button-primary" href="#plugin-search">Browse plugins</a>' +
-          '<a class="button" href="' + APP_URL + '" target="_blank" rel="noopener noreferrer">Aetherion app</a>' +
+          '<a class="button button-primary" href="' + APP_URL + '" target="_blank" rel="noopener noreferrer">Aetherion app</a>' +
           '<a class="button" href="' + SDK_REPO_URL + '" target="_blank" rel="noopener noreferrer">Aetherion SDK</a>' +
-          '<a class="button" href="' + SDK_PAGE + '" target="_blank" rel="noopener noreferrer">SDK availability</a>' +
-          '<a class="button" href="' + REPO_URL + '" target="_blank" rel="noopener noreferrer">Hub on GitHub</a>' +
+          '<a class="button" href="' + GATEWAY_URL + '" target="_blank" rel="noopener noreferrer">Aetherion</a>' +
+          '<a class="button" href="' + SUBMIT_URL + '" target="_blank" rel="noopener noreferrer">Submit a plugin</a>' +
         '</div>' +
       '</section>' +
       '<section class="catalog" id="plugin-search">' +
