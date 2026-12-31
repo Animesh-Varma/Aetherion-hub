@@ -3,9 +3,12 @@
   'use strict';
 
   var RAW_BASE = 'https://raw.githubusercontent.com/Animesh-Varma/Aetherion-hub/master/';
+  var HUB_REPO_URL = 'https://github.com/Animesh-Varma/Aetherion-hub';
   var GATEWAY_URL = 'https://github.com/Animesh-Varma/Aetherion';
   var APP_URL = 'https://github.com/Animesh-Varma/Aetherion-app';
   var SDK_REPO_URL = 'https://github.com/Animesh-Varma/Aetherion-SDK';
+  var PR_URL = HUB_REPO_URL + '/pulls';
+  var PR_TEMPLATE_URL = HUB_REPO_URL + '/blob/master/.github/PULL_REQUEST_TEMPLATE.md';
   var THEME_KEY = 'aetherion-hub-theme';
 
   var REPORT_URL = 'https://forms.gle/ciwifu6R62FmUgBB7';
@@ -77,7 +80,7 @@
 
   function trustBadge(manifest) {
     if (manifest.hub_reviewed && manifest.source === 'hub') {
-      return '<span class="badge badge-reviewed" title="Listed in the Hub; reviewed by Aetherion maintainers">Reviewed</span>';
+      return '<span class="badge badge-reviewed" title="Looked over for safety before listing — not a guarantee; check permissions and do your own diligence">Reviewed</span>';
     }
     if (manifest.source === 'included') {
       return '<span class="badge badge-included" title="App-owned plugin">Included</span>';
@@ -235,7 +238,7 @@
               '<li>Tap <strong>Install</strong> and confirm the consent prompt.</li>' +
               '<li>Aetherion downloads the <code>.py</code> bundle, verifies the manifest SHA-256 and declared scopes, then installs it.</li>' +
             '</ol>' +
-            '<p class="fine-print">The storefront has no direct install API. Plugin code is downloaded only by Aetherion after you explicitly start the install flow. <strong>Reviewed</strong> means listed in the Hub and reviewed by Aetherion maintainers — it is not a security audit.</p>' +
+            '<p class="fine-print">The storefront has no direct install API. Plugin code is downloaded only by Aetherion after you explicitly start the install flow. <strong>Reviewed</strong> means the plugin was looked over for safety before listing. It is not a guarantee and does not prevent mistakes or negligence by plugin authors or users — always check the permissions a plugin requests and do your own diligence. Plugins run in Aetherion\'s restricted in-process Python sandbox (not OS-process isolation).</p>' +
           '</section>' +
           '<section class="panel">' +
             '<h2>Metadata &amp; files</h2>' +
@@ -267,7 +270,7 @@
               formLink('Report a plugin', REPORT_URL, false) +
               formLink('Submit a plugin', SUBMIT_URL, false) +
             '</div>' +
-            '<p class="fine-print">Report a problem with this listing, or submit a new plugin for review. Each button opens its form in a new tab. Developer contact email is optional but recommended.</p>' +
+            '<p class="fine-print">Report a problem with this listing, or submit a new plugin. Opening a <a href="' + PR_URL + '" target="_blank" rel="noopener noreferrer">pull request</a> is preferred (see the <a href="' + PR_TEMPLATE_URL + '" target="_blank" rel="noopener noreferrer">PR template</a>; contributors are credited on the Hub repository) — or use the submit form. Each button opens its form in a new tab. Developer contact email is optional but recommended.</p>' +
           '</section>' +
         '</aside>' +
       '</div>';
