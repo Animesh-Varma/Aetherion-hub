@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "Aetherion Hub",
-  "updated": "2026-12-28",
+  "updated": "2027-01-01",
   "plugins": [
     {
       "id": "profile_viewer",
@@ -25,7 +25,7 @@
       "manifest": "plugins/euterpe/manifest.json",
       "readme": "plugins/euterpe/README.md",
       "bundle": "plugins/euterpe/euterpe.py",
-      "hash": "387d3e5aecf7ca4aa72144e4840543339584223f627afadde5b327560983601e"
+      "hash": "60873b3af82f711a84f2c644099459e7aaf037f3352268704ff58aac0590b22d"
     }
   ]
 }

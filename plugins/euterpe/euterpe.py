@@ -1,9 +1,11 @@
-"""Aetherion plugin: share your current or latest track as a Note.
+"""Aetherion plugin: share your current track as a Note, or an idle Note with when you last listened.
 
 When the device exposes a playing media session, Euterpe uses that live now-playing track
-without network polling. Otherwise it falls back to the public community Last.fm RSS feed
-(lfm.xiffy.nl), which lists the latest scrobbled track, using only a Last.fm username; no
-Last.fm API key or Pro subscription is needed. Official Last.fm API reads now require Pro.
+without network polling. Otherwise it checks the public community Last.fm RSS feed
+(lfm.xiffy.nl) using only a Last.fm username; no Last.fm API key or Pro subscription is needed.
+A live now-playing row (no pubDate) counts as playing. A recent scrobble (with pubDate) only
+updates the last-listened time for the idle note and is never shown as currently playing.
+Official Last.fm API reads now require Pro.
 """
 import hashlib
 import json
@@ -28,7 +30,7 @@ from aetherion.ui import (
 
 PLUGIN_ID = "euterpe"
 PLUGIN_TITLE = "Euterpe"
-PLUGIN_DESCRIPTION = "Show your current or latest track as a Note, with themes, normal colors and text + GIF idle fallbacks."
+PLUGIN_DESCRIPTION = "Show your current track as a Note, or an idle Note with when you last listened, with themes, normal colors and text + GIF idle fallbacks."
 PLUGIN_VERSION = "0.0.1"
 PLUGIN_AUTHOR = "Animesh Varma"
 PLUGIN_ACTION_LABEL = "Update note"
@@ -132,14 +134,16 @@ def build_ui() -> UIBuilder:
                 label="Last.fm username",
                 default="",
                 description="Required for the Last.fm fallback when no selected music app is playing; " +
-                "reads the public RSS feed at lfm.xiffy.nl (no API key).",
+                "reads the public RSS feed at lfm.xiffy.nl (no API key). A live now-playing row counts " +
+                "as playing; a recent scrobble only updates the last-listened time for idle notes.",
                 persistent=True,
             ),
             "playing_text": StringField(
                 label="Note text when a track is found",
                 default="Currently listening to {title} — {artist}",
                 description="Placeholders: {title}, {artist}, {album}. Uses your current device track, " +
-                "or the latest scrobbled Last.fm track when the device is not playing. Newlines are preserved.",
+                "or a live Last.fm now-playing row when the device is not playing; recent scrobbles only " +
+                "update the last-listened time for the idle note. Newlines are preserved.",
                 persistent=True,
                 multiline=True,
             ),
@@ -163,7 +167,7 @@ def build_ui() -> UIBuilder:
             "lastfm_fallback": BoolField(
                 label="Use Last.fm fallback",
                 default=True,
-                description="On by default. When no selected music app is playing, reads the public feed at lfm.xiffy.nl with your username (best-effort now-playing row when available, otherwise the latest scrobbled track).",
+                description="On by default. When no selected music app is playing, reads the public feed at lfm.xiffy.nl with your username. A live now-playing row (no pubDate) can update the playing note; otherwise the latest scrobble only updates the last-listened time for the idle note and never counts as playing.",
                 persistent=True,
             ),
             "style": StylePickerField(
@@ -188,6 +192,7 @@ def build_ui() -> UIBuilder:
                 "under 1 hour '45 mins'), {last_listened_mins} (total whole minutes, e.g. '135 mins'), " +
                 "{last_listened_at} (12-hour local time, e.g. '3 dec 4:54 AM'), {last_listened_at_24} " +
                 "(24-hour local time, e.g. '3 dec 16:54'). Unknown/no recorded timestamp -> 'never'. " +
+                "Recent Last.fm scrobbles update the last-listened time without becoming a playing track. " +
                 "Newlines are preserved. Used by Text, Text + GIF, Text + theme and Text + GIF + theme idle modes.",
                 persistent=True,
                 multiline=True,
@@ -313,6 +318,71 @@ def _selected_apps(raw: Any) -> List[str]:
     return result
 
 
+def _truthy_flag(raw: Any) -> Optional[bool]:
+    if raw is None:
+        return None
+    text = str(raw).strip().lower()
+    if text in ("1", "true", "yes", "on"):
+        return True
+    if text in ("0", "false", "no", "off"):
+        return False
+    return None
+
+
+def _parse_feed_item(item: Any) -> Optional[Dict[str, Any]]:
+    fields: Dict[str, str] = {}
+    pubdate = ""
+    explicit_now_playing: Optional[bool] = None
+    for attr_name, attr_value in item.attrib.items():
+        name = _local_name(attr_name).lower().replace("_", "")
+        if name == "nowplaying":
+            flag = _truthy_flag(attr_value)
+            if flag is not None:
+                explicit_now_playing = flag
+    for child in list(item):
+        name = _local_name(child.tag).lower().replace("_", "")
+        value = "".join(child.itertext()).strip()
+        if name == "nowplaying":
+            flag = _truthy_flag(value)
+            if flag is not None:
+                explicit_now_playing = flag
+            continue
+        if name in ("pubdate", "published", "updated", "date") and value and not pubdate:
+            pubdate = value
+            continue
+        if name == "title" and value and "title" not in fields:
+            fields["title"] = value
+        elif name == "artist" and value and "artist" not in fields:
+            fields["artist"] = value
+        elif name == "track" and value and "track" not in fields:
+            fields["track"] = value
+        elif name == "album" and value and "album" not in fields:
+            fields["album"] = value
+    title = fields.get("track", "").strip()
+    artist = fields.get("artist", "").strip()
+    if (not title or not artist) and fields.get("title"):
+        parts = fields["title"].split(" - ", 1)
+        if len(parts) == 2:
+            artist = artist or parts[0].strip()
+            title = title or parts[1].strip()
+        else:
+            title = title or fields["title"].strip()
+    if not title:
+        return None
+    has_pubdate = bool(pubdate)
+    now_playing = explicit_now_playing if explicit_now_playing is not None else (not has_pubdate)
+    published_at_ms = None
+    if not now_playing and has_pubdate:
+        published_at_ms = _parse_pubdate_ms(pubdate)
+    return {
+        "title": title,
+        "artist": artist,
+        "album": fields.get("album", "").strip(),
+        "now_playing": now_playing,
+        "published_at_ms": published_at_ms,
+    }
+
+
 def _extract_track(xml_text: Any, username: Optional[str] = None) -> Optional[Dict[str, Any]]:
     if not isinstance(xml_text, str) or not xml_text.strip():
         raise ValueError("Last.fm feed was empty. Check the username and try again.")
@@ -341,53 +411,42 @@ def _extract_track(xml_text: Any, username: Optional[str] = None) -> Optional[Di
         raise ValueError("Last.fm feed rejected the request.")
     if username and lowered_title != (username + " - recent tracks").lower():
         raise ValueError("Last.fm feed did not match this username.")
+    now_playing_track: Optional[Dict[str, Any]] = None
+    recent_track: Optional[Dict[str, Any]] = None
     for item in list(channel):
         if _local_name(item.tag).lower() != "item":
             continue
-        fields: Dict[str, str] = {}
-        has_pubdate = False
-        for child in list(item):
-            name = _local_name(child.tag)
-            if name in ("title", "artist", "track", "album", "pubDate"):
-                value = "".join(child.itertext()).strip()
-                if value and name not in fields:
-                    fields[name] = value
-                if name == "pubDate" and value:
-                    has_pubdate = True
-        title = fields.get("track", "").strip()
-        artist = fields.get("artist", "").strip()
-        if (not title or not artist) and fields.get("title"):
-            parts = fields["title"].split(" - ", 1)
-            if len(parts) == 2:
-                artist = artist or parts[0].strip()
-                title = title or parts[1].strip()
-            else:
-                title = title or fields["title"].strip()
-        if not title:
+        parsed = _parse_feed_item(item)
+        if parsed is None:
             continue
-        return {
-            "title": title,
-            "artist": artist,
-            "album": fields.get("album", "").strip(),
-            "now_playing": not has_pubdate,
-            "published_at_ms": None if not has_pubdate else _parse_pubdate_ms(fields.get("pubDate", "")),
-        }
-    return None
+        if parsed.get("now_playing"):
+            if now_playing_track is None:
+                now_playing_track = parsed
+        elif recent_track is None:
+            recent_track = parsed
+    return now_playing_track if now_playing_track is not None else recent_track
 
 
 def _parse_pubdate_ms(raw: Any) -> Optional[int]:
     if not isinstance(raw, str) or not raw.strip():
         return None
+    text = raw.strip()
+    parsed = None
     try:
-        parsed = parsedate_to_datetime(raw.strip())
-        if parsed is None:
-            return None
-        if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=timezone.utc)
-        value = int(parsed.timestamp() * 1000)
-        return value if value > 0 else None
+        parsed = parsedate_to_datetime(text)
     except Exception:
+        parsed = None
+    if parsed is None:
+        try:
+            parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
+        except Exception:
+            return None
+    if parsed is None:
         return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    value = int(parsed.timestamp() * 1000)
+    return value if value > 0 else None
 
 
 def _coerce_timestamp_ms(raw: Any) -> Optional[int]:
@@ -540,6 +599,7 @@ def run(
 
         source = "lastfm"
         track: Optional[Dict[str, Any]] = None
+        recent_scrobble: Optional[Dict[str, Any]] = None
         media_status_known = False
         media_response = None
         try:
@@ -617,9 +677,13 @@ def run(
                     error = net_response.get("error_message")
                 raise ValueError(str(error or "Could not reach Last.fm."))
             data = net_response.get("data") if isinstance(net_response.get("data"), dict) else {}
-            track = _extract_track(data.get("text"), username=username)
-            if track is not None:
-                track["source"] = "lastfm"
+            feed_entry = _extract_track(data.get("text"), username=username)
+            if feed_entry is not None:
+                if feed_entry.get("now_playing"):
+                    feed_entry["source"] = "lastfm"
+                    track = feed_entry
+                else:
+                    recent_scrobble = feed_entry
 
         if track is not None:
             label = _track_log_label(track)
@@ -627,25 +691,29 @@ def run(
                 package = str(track.get("package_name") or "").strip()
                 suffix = f" [{package}]" if package else ""
                 logger(f"Using selected music app now-playing: {label}{suffix}.")
-            elif track.get("now_playing"):
-                logger(f"Using Last.fm now-playing: {label}.")
             else:
-                logger(f"Using Last.fm recent-scrobbles fallback: {label}.")
-        elif media_status_known:
-            logger("Nothing is playing on this device; using the idle note.")
-        else:
-            logger("No playing track found; using the idle note.")
+                logger(f"Using Last.fm now-playing: {label}.")
+        elif recent_scrobble is not None:
+            logger(
+                "Latest Last.fm recent scrobble: "
+                + _track_log_label(recent_scrobble)
+                + " (updating last-listened time only; not now playing)."
+            )
+        if track is None:
+            if media_status_known:
+                logger("Nothing is playing on this device; using the idle note.")
+            else:
+                logger("No playing track found; using the idle note.")
 
+        loaded_last_listened_at_ms = last_listened_at_ms
         if track is not None and source == "device":
             last_listened_at_ms = now_ms
         elif track is not None and source == "lastfm":
-            if track.get("now_playing"):
-                last_listened_at_ms = now_ms
-            else:
-                published_ms = track.get("published_at_ms")
-                last_listened_at_ms = (
-                    published_ms if isinstance(published_ms, int) and published_ms > 0 else now_ms
-                )
+            last_listened_at_ms = now_ms
+        elif recent_scrobble is not None:
+            published_ms = recent_scrobble.get("published_at_ms")
+            if isinstance(published_ms, int) and published_ms > 0:
+                last_listened_at_ms = published_ms
         elif host_last_played_at_ms is not None:
             last_listened_at_ms = host_last_played_at_ms
 
@@ -695,6 +763,8 @@ def run(
             and not _LOCAL_PLAYBACK_OBSERVED
             and _LAST_AUTO_SIGNATURE is None
         ):
+            if last_listened_at_ms is not None and last_listened_at_ms != loaded_last_listened_at_ms:
+                _save_last_listened(sdk, last_listened_at_ms)
             logger("No playback observed yet; skipping idle note update.")
             return {
                 "ok": True,
@@ -736,9 +806,7 @@ def run(
                 }
             _LAST_LOCAL_TRACK = None
 
-        if track is not None and source in ("device", "lastfm"):
-            _save_last_listened(sdk, last_listened_at_ms)
-        elif host_last_played_at_ms is not None:
+        if last_listened_at_ms is not None and last_listened_at_ms != loaded_last_listened_at_ms:
             _save_last_listened(sdk, last_listened_at_ms)
 
         if track is not None:
@@ -746,8 +814,17 @@ def run(
         else:
             # Relative idle templates ({last_listened_hm}/{last_listened_mins}) must not trigger
             # a new note write on every poll; refresh is bounded by the 6-hour auto refresh.
+            # Static/absolute idle text uses the rendered text so unchanged notes are not
+            # rewritten again when only timestamp metadata differs between polls.
             raw_idle_template = str(options.get("idle_text") or "")
-            signature_text = f"idle|{mode}|{raw_idle_template}|{int(last_listened_at_ms or 0)}"
+            relative_idle = (
+                "{last_listened_hm}" in raw_idle_template
+                or "{last_listened_mins}" in raw_idle_template
+            )
+            if relative_idle:
+                signature_text = f"idle-relative|{mode}|{raw_idle_template}|{int(last_listened_at_ms or 0)}"
+            else:
+                signature_text = f"idle-rendered|{mode}|{text}"
 
         signature_payload = {
             "username": username,
