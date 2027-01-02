@@ -4,8 +4,8 @@
 
 **The plugin listing and storefront for Aetherion, an open-source, local-first Instagram client for Android.**
 
-![Version](https://img.shields.io/badge/Version-v0.0.1%20Preview-blue?style=flat-square)
-![License: GPL v3](https://img.shields.io/badge/License-GPLv3-green.svg?style=flat-square)
+[![Version](https://img.shields.io/badge/Version-v0.0.1%20Preview-blue?style=flat-square)](https://github.com/Animesh-Varma/Aetherion-hub/releases)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-green.svg?style=flat-square)](https://github.com/Animesh-Varma/Aetherion-hub/blob/master/LICENSE)
 
 [Aetherion](https://github.com/Animesh-Varma/Aetherion) · [Aetherion-app](https://github.com/Animesh-Varma/Aetherion-app) · [Aetherion-SDK](https://github.com/Animesh-Varma/Aetherion-SDK) · [Hub storefront](https://animesh-varma.github.io/Aetherion-hub/)
 
