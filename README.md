@@ -124,7 +124,7 @@ Review is manual and best-effort.
 
 ## Contact
 
-Have something to say!
+Have something to say?
 
 Email: `animesh_varma@protonmail.com`
 
