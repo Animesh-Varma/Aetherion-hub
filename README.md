@@ -128,4 +128,6 @@ Have something to say?
 
 Email: `animesh_varma@protonmail.com`
 
+Mirror: [codeberg.org/animesh_varma/Aetherion-hub](https://codeberg.org/animesh_varma/Aetherion-hub)
+
 **Note:** I am a high school student building this project in my spare time. This is my first real attempt at a client and plugin ecosystem, so it's an ongoing learning process — there will be mistakes and rough edges. Contributors, pull requests, plugin ideas and general advice are always more than welcome!
