@@ -2,7 +2,7 @@
   "id": "euterpe",
   "module": "custom.euterpe",
   "title": "Euterpe",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "publisher": "Animesh Varma",
   "developer_email": "animesh_varma@protonmail.com",
   "description": "Show your current track as a Note, or an idle Note with when you last listened, with themes, normal colors and text + GIF idle fallbacks.",
@@ -12,7 +12,7 @@
   "confirm_run": true,
   "confirm_title": "Update your note?",
   "confirm_message": "This replaces your current note with your current track or idle note.",
-  "hash": "60873b3af82f711a84f2c644099459e7aaf037f3352268704ff58aac0590b22d",
+  "hash": "59e8524108f40a35a4a99f58c1eb8a8eb58f6f42ec009d9e7d742668a3fd1896",
   "bundle": "plugins/euterpe/euterpe.py",
   "background_sync_seconds": 300,
   "permissions": {

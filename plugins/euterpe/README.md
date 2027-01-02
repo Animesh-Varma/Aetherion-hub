@@ -1,6 +1,6 @@
 # Euterpe
 
-**Plugin ID:** `euterpe` · **Version:** `0.0.1` · **Publisher:** Animesh Varma
+**Plugin ID:** `euterpe` · **Version:** `1.0.0` · **Publisher:** Animesh Varma
 
 Share what you're listening to as your Instagram Note, with optional matched music, and switch to an idle Instagram Note when nothing is playing. Themes, colours, idle text with or without a GIF, and a best-effort Last.fm fallback are all included. A live Last.fm now-playing row can count as playing; recent scrobbles only update the last-listened time shown on the idle Note and are never shown as currently playing. Idle Notes never attach music.
 

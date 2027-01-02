@@ -31,7 +31,7 @@ from aetherion.ui import (
 PLUGIN_ID = "euterpe"
 PLUGIN_TITLE = "Euterpe"
 PLUGIN_DESCRIPTION = "Show your current track as a Note, or an idle Note with when you last listened, with themes, normal colors and text + GIF idle fallbacks."
-PLUGIN_VERSION = "0.0.1"
+PLUGIN_VERSION = "1.0.0"
 PLUGIN_AUTHOR = "Animesh Varma"
 PLUGIN_ACTION_LABEL = "Update note"
 PLUGIN_PERMISSIONS = {
