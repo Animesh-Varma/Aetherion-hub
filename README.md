@@ -1,8 +1,8 @@
-<img src="logo.svg" width="72" height="72" alt="Aetherion logo">
+<a href="https://github.com/Animesh-Varma/Aetherion"><img src="logo.svg" width="72" height="72" alt="Aetherion logo"></a>
 
 # AETHERION HUB
 
-**The plugin listing and storefront for Aetherion, an open-source, local-first Instagram client for Android.**
+**The plugin listing and storefront for [Aetherion](https://github.com/Animesh-Varma/Aetherion), an open-source, local-first Instagram client for Android.**
 
 [![Version](https://img.shields.io/badge/Version-v0.0.1%20Preview-blue?style=flat-square)](https://github.com/Animesh-Varma/Aetherion-hub/releases)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-green.svg?style=flat-square)](https://github.com/Animesh-Varma/Aetherion-hub/blob/master/LICENSE)
